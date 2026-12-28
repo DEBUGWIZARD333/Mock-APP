@@ -16,6 +16,13 @@ The `flutter create` command adds the native runner projects to this existing ap
 Android builds require the Android SDK and a connected device or emulator. iOS builds
 require macOS and Xcode.
 
+## Design system
+
+Material 3 styles are centralized in `lib/utilities/app_theme.dart`, with reusable
+palette, spacing, radius and shadow tokens in `lib/utilities/design_tokens.dart`.
+Use `AppCard` from `lib/widgets/app_card.dart` for cards; button and input styles are
+provided by the app theme.
+
 ## Firebase
 
 Firebase initialization is wired through `lib/services/firebase_service.dart`. The app
