@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../models/onboarding_preferences.dart';
 import '../services/auth_service.dart';
 import '../utilities/design_tokens.dart';
 import '../widgets/status_message.dart';
@@ -9,10 +10,12 @@ import '../widgets/status_message.dart';
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({
     this.authService,
+    this.onboardingPreferences,
     super.key,
   });
 
   final AuthService? authService;
+  final OnboardingPreferences? onboardingPreferences;
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -35,6 +38,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _message;
 
   AuthService get _authService => widget.authService ?? AuthService();
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController.text = widget.onboardingPreferences?.name ?? '';
+  }
 
   @override
   void dispose() {
@@ -63,6 +72,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         name: _nameController.text,
         email: _emailController.text,
         password: _passwordController.text,
+        onboardingPreferences: widget.onboardingPreferences,
       );
 
       if (!mounted) {
@@ -80,7 +90,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
     } on FirebaseAuthException catch (error) {
       _setError(_authErrorMessage(error));
-    } on UserProfileCreationException catch (error) {
+    } on UserProfileSaveException catch (error) {
       _setError(_profileErrorMessage(error.code), profileCreationFailed: true);
     } finally {
       if (mounted) {
@@ -296,7 +306,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   TextButton(
                     onPressed: _isSubmitting
                         ? null
-                        : () => context.go('/login'),
+                        : () => context.go(
+                              '/login',
+                              extra: widget.onboardingPreferences,
+                            ),
                     child: const Text('I already have an account'),
                   ),
                 ],

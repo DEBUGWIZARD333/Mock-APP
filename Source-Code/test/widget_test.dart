@@ -1,17 +1,44 @@
 import 'package:breakfast_habit_streak/app.dart';
+import 'package:breakfast_habit_streak/models/onboarding_preferences.dart';
 import 'package:breakfast_habit_streak/screens/register_screen.dart';
 import 'package:breakfast_habit_streak/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('serializes optional onboarding preferences for Firestore', () {
+    const preferences = OnboardingPreferences(
+      name: 'Sam Lee',
+      reminderMinutesSinceMidnight: 8 * 60 + 5,
+      weeklyBreakfastGoal: 5,
+    );
+
+    expect(preferences.toFirestore(), {
+      'name': 'Sam Lee',
+      'preferredBreakfastReminderTime': '08:05',
+      'weeklyBreakfastGoal': 5,
+      'onboardingCompleted': true,
+    });
+    final skippedPreferences =
+        const OnboardingPreferences(name: 'Sam').toFirestore();
+    expect(skippedPreferences['preferredBreakfastReminderTime'], isNull);
+  });
+
   testWidgets('signs in, navigates between tabs, and signs out', (tester) async {
     final authService = _FakeAuthService();
     await _showUnauthenticatedStartup(tester, authService);
     expect(find.text('Your morning, your way'), findsOneWidget);
 
+    await _enterOnboardingName(tester, 'Sam Lee');
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip this step'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip this step'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I already have an account'));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('Sign in'));
     await tester.pump();
     expect(find.text('Enter a valid email address.'), findsOneWidget);
@@ -28,6 +55,12 @@ void main() {
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
 
+    expect(authService.lastOnboardingPreferences?.name, 'Sam Lee');
+    expect(
+      authService.lastOnboardingPreferences?.reminderMinutesSinceMidnight,
+      isNull,
+    );
+    expect(authService.lastOnboardingPreferences?.weeklyBreakfastGoal, isNull);
     expect(find.text('0 days in a row'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     await tester.tap(find.text('Mark breakfast complete'));
@@ -66,12 +99,28 @@ void main() {
   testWidgets('registration reaches Home and Journal', (tester) async {
     final authService = _FakeAuthService();
     await _showUnauthenticatedStartup(tester, authService);
+    await _enterOnboardingName(tester, 'Sam Lee');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip this step'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('5 days'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Create an account'));
     await tester.pumpAndSettle();
 
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('register-name')),
+          )
+          .controller
+          ?.text,
+      'Sam Lee',
+    );
     await tester.enterText(
       find.byKey(const ValueKey('register-name')),
-      'Sam Lee',
+      'Sam Lee Updated',
     );
     await tester.enterText(
       find.byKey(const ValueKey('register-email')),
@@ -88,6 +137,8 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await tester.pumpAndSettle();
 
+    expect(authService.lastRegisteredName, 'Sam Lee Updated');
+    expect(authService.lastOnboardingPreferences?.weeklyBreakfastGoal, 5);
     expect(find.text('0 days in a row'), findsOneWidget);
     expect(authService.signedIn, isTrue);
     await tester.tap(find.byTooltip('Open journal'));
@@ -98,7 +149,14 @@ void main() {
   testWidgets('sends a password reset request', (tester) async {
     final authService = _FakeAuthService();
     await _showUnauthenticatedStartup(tester, authService);
+    await _enterOnboardingName(tester, 'Sam Lee');
     await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip this step'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip this step'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I already have an account'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Forgot password?'));
     await tester.pumpAndSettle();
@@ -119,6 +177,32 @@ void main() {
       ),
       findsOneWidget,
     );
+
+    await tester.tap(find.text('Back to login'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('login-email')),
+      'sam@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('login-password')),
+      'breakfast123',
+    );
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(authService.lastOnboardingPreferences?.name, 'Sam Lee');
+  });
+
+  testWidgets('onboarding requires a name before optional preferences', (
+    tester,
+  ) async {
+    final authService = _FakeAuthService();
+    await _showUnauthenticatedStartup(tester, authService);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your name to continue.'), findsOneWidget);
+    expect(find.text('STEP 1 OF 3'), findsOneWidget);
   });
 
   testWidgets(
@@ -180,6 +264,16 @@ void main() {
   );
 }
 
+Future<void> _enterOnboardingName(
+  WidgetTester tester,
+  String name,
+) async {
+  await tester.enterText(
+    find.byKey(const ValueKey('onboarding-name')),
+    name,
+  );
+}
+
 Future<void> _showUnauthenticatedStartup(
   WidgetTester tester,
   _FakeAuthService authService,
@@ -193,6 +287,8 @@ class _FakeAuthService extends AuthService {
   _FakeAuthService({this.signedIn = false});
 
   bool signedIn;
+  OnboardingPreferences? lastOnboardingPreferences;
+  String? lastRegisteredName;
 
   @override
   Future<bool> isAuthenticated() async => signedIn;
@@ -204,8 +300,10 @@ class _FakeAuthService extends AuthService {
   Future<void> signIn({
     required String email,
     required String password,
+    OnboardingPreferences? onboardingPreferences,
   }) async {
     signedIn = true;
+    lastOnboardingPreferences = onboardingPreferences;
   }
 
   @override
@@ -213,8 +311,11 @@ class _FakeAuthService extends AuthService {
     required String name,
     required String email,
     required String password,
+    OnboardingPreferences? onboardingPreferences,
   }) async {
     signedIn = true;
+    lastOnboardingPreferences = onboardingPreferences;
+    lastRegisteredName = name;
   }
 
   @override

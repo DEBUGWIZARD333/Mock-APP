@@ -55,10 +55,15 @@ Email/password registration and login, password reset, and sign-out use Firebase
 Firebase Auth persists the session; startup restores it and GoRouter redirects signed-in
 users to Home while protecting app routes from signed-out users.
 
-Registration creates a `users/{uid}` Firestore document containing the user's name,
-email, UID and server creation timestamp. Configure Firestore security rules to allow
-each authenticated user to create only their own profile document; registration reports
-a profile-write error if rules deny the request.
+Before authentication, onboarding collects a required name and optional breakfast
+reminder time and weekly goal. Users can skip either optional step. These preferences
+are carried through registration or login and saved in `users/{uid}`. The profile
+includes `preferredBreakfastReminderTime` (`HH:mm` or null), `weeklyBreakfastGoal`
+(1-7 or null), `onboardingCompleted`, and `onboardingCompletedAt`, as well as the
+user's name, email, UID and server creation timestamp. Registration creates the profile;
+login merges onboarding preferences into an existing profile. Configure Firestore rules
+to allow each authenticated user to write only their own profile document; profile-write
+errors are surfaced in the app.
 
 The starter habit provider keeps its streak in memory only; it resets when the app
 restarts. Persistence and Firebase-backed habit storage can be added once a project is

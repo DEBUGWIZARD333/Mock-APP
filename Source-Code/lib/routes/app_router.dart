@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../models/onboarding_preferences.dart';
 import '../screens/destination_screen.dart';
 import '../screens/forgot_password_screen.dart';
 import '../screens/home_screen.dart';
@@ -53,17 +54,41 @@ GoRouter createAppRouter({AuthService? authService}) {
       GoRoute(
         path: '/login',
         name: 'login',
-        builder: (context, state) => LoginScreen(authService: auth),
+        builder: (context, state) {
+          final preferences = state.extra;
+          return LoginScreen(
+            authService: auth,
+            onboardingPreferences: preferences is OnboardingPreferences
+                ? preferences
+                : null,
+          );
+        },
       ),
       GoRoute(
         path: '/register',
         name: 'register',
-        builder: (context, state) => RegisterScreen(authService: auth),
+        builder: (context, state) {
+          final preferences = state.extra;
+          return RegisterScreen(
+            authService: auth,
+            onboardingPreferences: preferences is OnboardingPreferences
+                ? preferences
+                : null,
+          );
+        },
       ),
       GoRoute(
         path: '/forgot-password',
         name: 'forgot-password',
-        builder: (context, state) => ForgotPasswordScreen(authService: auth),
+        builder: (context, state) {
+          final preferences = state.extra;
+          return ForgotPasswordScreen(
+            authService: auth,
+            onboardingPreferences: preferences is OnboardingPreferences
+                ? preferences
+                : null,
+          );
+        },
       ),
       GoRoute(
         path: '/onboarding',

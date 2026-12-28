@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../models/onboarding_preferences.dart';
 import '../services/auth_service.dart';
 import '../utilities/design_tokens.dart';
 import '../widgets/status_message.dart';
@@ -9,10 +10,12 @@ import '../widgets/status_message.dart';
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
     this.authService,
+    this.onboardingPreferences,
     super.key,
   });
 
   final AuthService? authService;
+  final OnboardingPreferences? onboardingPreferences;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -27,6 +30,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _passwordVisible = false;
   bool _isSubmitting = false;
+  bool _preferencesSaveFailed = false;
   String? _errorMessage;
 
   AuthService get _authService => widget.authService ?? AuthService();
@@ -46,6 +50,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() {
       _isSubmitting = true;
+      _preferencesSaveFailed = false;
       _errorMessage = null;
     });
 
@@ -53,6 +58,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await _authService.signIn(
         email: _emailController.text,
         password: _passwordController.text,
+        onboardingPreferences: widget.onboardingPreferences,
       );
 
       if (!mounted) {
@@ -69,11 +75,29 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } on FirebaseAuthException catch (error) {
       _showError(_authErrorMessage(error));
+    } on UserProfileSaveException catch (error) {
+      _showError(_profileErrorMessage(error.code));
+      if (mounted) {
+        setState(() => _preferencesSaveFailed = true);
+      }
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
       }
     }
+  }
+
+  String _profileErrorMessage(String code) {
+    return switch (code) {
+      'permission-denied' =>
+        'You are signed in, but Firestore rules prevented saving your '
+            'onboarding preferences. Check the user-profile security rules.',
+      'unavailable' =>
+        'You are signed in, but your preferences could not be saved because '
+            'the service is unavailable. Continue to the app and try again later.',
+      _ => 'You are signed in, but we could not save your onboarding '
+          'preferences. Continue to the app and contact support.',
+    };
   }
 
   void _showError(String message) {
@@ -183,13 +207,23 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: TextButton(
                       onPressed: _isSubmitting
                           ? null
-                          : () => context.push('/forgot-password'),
+                          : () => context.push(
+                              '/forgot-password',
+                              extra: widget.onboardingPreferences,
+                            ),
                       child: const Text('Forgot password?'),
                     ),
                   ),
                   if (_errorMessage case final message?) ...[
                     const SizedBox(height: AppSpacing.sm),
                     StatusMessage(message: message, isError: true),
+                  ],
+                  if (_preferencesSaveFailed) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    OutlinedButton(
+                      onPressed: () => context.go('/home'),
+                      child: const Text('Continue to app'),
+                    ),
                   ],
                   const SizedBox(height: AppSpacing.lg),
                   FilledButton(
@@ -209,7 +243,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextButton(
                     onPressed: _isSubmitting
                         ? null
-                        : () => context.go('/register'),
+                        : () => context.go(
+                            '/register',
+                            extra: widget.onboardingPreferences,
+                          ),
                     child: const Text('Create an account'),
                   ),
                 ],

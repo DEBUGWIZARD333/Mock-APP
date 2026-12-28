@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../models/onboarding_preferences.dart';
 import '../services/auth_service.dart';
 import '../utilities/design_tokens.dart';
 import '../widgets/status_message.dart';
@@ -9,10 +10,12 @@ import '../widgets/status_message.dart';
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({
     this.authService,
+    this.onboardingPreferences,
     super.key,
   });
 
   final AuthService? authService;
+  final OnboardingPreferences? onboardingPreferences;
 
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
@@ -177,7 +180,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   TextButton(
                     onPressed: _isSubmitting
                         ? null
-                        : () => context.go('/login'),
+                        : () => context.go(
+                              '/login',
+                              extra: widget.onboardingPreferences,
+                            ),
                     child: const Text('Back to login'),
                   ),
                 ],

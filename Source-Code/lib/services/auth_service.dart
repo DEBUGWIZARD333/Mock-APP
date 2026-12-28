@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import '../models/onboarding_preferences.dart';
 import 'firebase_service.dart';
 
 class AuthService {
@@ -34,6 +35,7 @@ class AuthService {
     required String name,
     required String email,
     required String password,
+    OnboardingPreferences? onboardingPreferences,
   }) async {
     _requireFirebase();
 
@@ -46,27 +48,43 @@ class AuthService {
       throw StateError('Firebase Authentication returned no user.');
     }
 
-    try {
-      await _database.collection('users').doc(user.uid).set({
-        'uid': user.uid,
-        'name': name.trim(),
-        'email': email.trim(),
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-    } on FirebaseException catch (error) {
-      throw UserProfileCreationException(error.code);
-    }
+    final profile = <String, Object?>{
+      'uid': user.uid,
+      'name': name.trim(),
+      'email': email.trim(),
+      'createdAt': FieldValue.serverTimestamp(),
+      'onboardingCompleted': onboardingPreferences != null,
+      if (onboardingPreferences != null) ...{
+        ...onboardingPreferences.toFirestore(nameOverride: name),
+        'onboardingCompletedAt': FieldValue.serverTimestamp(),
+      },
+    };
+    await _saveProfile(user.uid, profile);
   }
 
   Future<void> signIn({
     required String email,
     required String password,
+    OnboardingPreferences? onboardingPreferences,
   }) async {
     _requireFirebase();
-    await _auth.signInWithEmailAndPassword(
+    final credential = await _auth.signInWithEmailAndPassword(
       email: email.trim(),
       password: password,
     );
+    final user = credential.user;
+    if (user == null) {
+      throw StateError('Firebase Authentication returned no user.');
+    }
+
+    if (onboardingPreferences != null) {
+      await _saveProfile(user.uid, {
+        'uid': user.uid,
+        'email': user.email ?? email.trim(),
+        ...onboardingPreferences.toFirestore(),
+        'onboardingCompletedAt': FieldValue.serverTimestamp(),
+      }, merge: true);
+    }
   }
 
   Future<void> sendPasswordResetEmail({required String email}) async {
@@ -84,14 +102,31 @@ class AuthService {
       throw const FirebaseNotConfiguredException();
     }
   }
+
+  Future<void> _saveProfile(
+    String uid,
+    Map<String, Object?> profile, {
+    bool merge = false,
+  }) async {
+    try {
+      final document = _database.collection('users').doc(uid);
+      if (merge) {
+        await document.set(profile, SetOptions(merge: true));
+      } else {
+        await document.set(profile);
+      }
+    } on FirebaseException catch (error) {
+      throw UserProfileSaveException(error.code);
+    }
+  }
 }
 
 class FirebaseNotConfiguredException implements Exception {
   const FirebaseNotConfiguredException();
 }
 
-class UserProfileCreationException implements Exception {
-  const UserProfileCreationException(this.code);
+class UserProfileSaveException implements Exception {
+  const UserProfileSaveException(this.code);
 
   final String code;
 }
