@@ -9,7 +9,9 @@ import '../screens/register_screen.dart';
 import '../screens/splash_screen.dart';
 import '../widgets/main_navigation_scaffold.dart';
 
-GoRouter createAppRouter() {
+GoRouter createAppRouter({
+  Future<bool> Function()? isAuthenticated,
+}) {
   final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
   return GoRouter(
@@ -19,7 +21,9 @@ GoRouter createAppRouter() {
       GoRoute(
         path: '/splash',
         name: 'splash',
-        builder: (context, state) => const SplashScreen(),
+        builder: (context, state) => SplashScreen(
+          isAuthenticated: isAuthenticated,
+        ),
       ),
       GoRoute(
         path: '/login',

@@ -6,7 +6,12 @@ import 'routes/app_router.dart';
 import 'utilities/app_theme.dart';
 
 class BreakfastHabitStreakApp extends StatefulWidget {
-  const BreakfastHabitStreakApp({super.key});
+  const BreakfastHabitStreakApp({
+    this.isAuthenticated,
+    super.key,
+  });
+
+  final Future<bool> Function()? isAuthenticated;
 
   @override
   State<BreakfastHabitStreakApp> createState() =>
@@ -14,7 +19,9 @@ class BreakfastHabitStreakApp extends StatefulWidget {
 }
 
 class _BreakfastHabitStreakAppState extends State<BreakfastHabitStreakApp> {
-  late final _router = createAppRouter();
+  late final _router = createAppRouter(
+    isAuthenticated: widget.isAuthenticated,
+  );
 
   @override
   void dispose() {

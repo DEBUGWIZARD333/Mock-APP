@@ -4,10 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets('marks breakfast complete once per app session', (tester) async {
-    await tester.pumpWidget(const BreakfastHabitStreakApp());
+    await _showUnauthenticatedStartup(tester);
+    expect(find.text('Your morning, your way'), findsOneWidget);
 
-    await tester.tap(find.text('Get started'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue to app'));
@@ -48,10 +47,7 @@ void main() {
   });
 
   testWidgets('navigates through registration and journal', (tester) async {
-    await tester.pumpWidget(const BreakfastHabitStreakApp());
-
-    await tester.tap(find.text('Get started'));
-    await tester.pumpAndSettle();
+    await _showUnauthenticatedStartup(tester);
     await tester.tap(find.text('Create an account'));
     await tester.pumpAndSettle();
     expect(find.text('Start a new streak'), findsOneWidget);
@@ -66,4 +62,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Your breakfast notes will appear here.'), findsOneWidget);
   });
+
+  testWidgets('routes authenticated users from splash to home', (tester) async {
+    await tester.pumpWidget(
+      BreakfastHabitStreakApp(isAuthenticated: () async => true),
+    );
+    await tester.pump(const Duration(milliseconds: 2300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Breakfast Habit Streak'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+}
+
+Future<void> _showUnauthenticatedStartup(WidgetTester tester) async {
+  await tester.pumpWidget(const BreakfastHabitStreakApp());
+  await tester.pump(const Duration(milliseconds: 2300));
+  await tester.pumpAndSettle();
 }

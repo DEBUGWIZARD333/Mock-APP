@@ -2,6 +2,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 class FirebaseService {
+  static bool _isInitialized = false;
+
+  static bool get isInitialized => _isInitialized;
+
   static const _apiKey = String.fromEnvironment('FIREBASE_API_KEY');
   static const _projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
   static const _messagingSenderId =
@@ -38,5 +42,6 @@ class FirebaseService {
         storageBucket: _storageBucket.isEmpty ? null : _storageBucket,
       ),
     );
+    _isInitialized = true;
   }
 }

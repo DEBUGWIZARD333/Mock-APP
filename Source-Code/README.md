@@ -28,14 +28,16 @@ provided by the app theme.
 GoRouter is configured in `lib/routes/app_router.dart`. Splash, onboarding, login and
 registration are entry routes; Home, Calendar, Insights and Profile share a stateful
 four-tab navigation shell. Journal is available as a pushed page from Home.
-Login and registration screens provide navigation scaffolding; authentication is not
-connected yet.
+Login and registration forms are navigation scaffolds; signing in and creating
+accounts are not connected yet.
 
 ## Firebase
 
-Firebase initialization is wired through `lib/services/firebase_service.dart`. The app
-starts without Firebase project configuration and logs that Firebase is disabled. To
-initialize Firebase, pass the Firebase client options at run time:
+Firebase Core initialization is handled by `lib/services/firebase_service.dart`, and
+Firebase Auth status is checked by `lib/services/auth_service.dart`. The splash routes
+authenticated users to Home and unauthenticated users to Onboarding. Without Firebase
+project options, initialization is skipped and the app continues to Onboarding. To
+initialize Firebase, pass the client options at run time:
 
 ```powershell
 flutter run `
