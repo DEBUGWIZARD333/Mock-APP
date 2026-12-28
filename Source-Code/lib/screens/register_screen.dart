@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../services/auth_service.dart';
 import '../utilities/design_tokens.dart';
+import '../widgets/status_message.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({
@@ -265,7 +266,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   if (_message case final message?) ...[
                     const SizedBox(height: AppSpacing.lg),
-                    _RegistrationMessage(
+                    StatusMessage(
                       message: message,
                       isError: _hasError,
                     ),
@@ -303,50 +304,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _RegistrationMessage extends StatelessWidget {
-  const _RegistrationMessage({
-    required this.message,
-    required this.isError,
-  });
-
-  final String message;
-  final bool isError;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final foregroundColor =
-        isError ? colorScheme.onErrorContainer : colorScheme.onPrimaryContainer;
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color:
-            isError ? colorScheme.errorContainer : colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(AppRadii.sm),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            isError ? Icons.error_outline : Icons.check_circle_outline,
-            color: foregroundColor,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: foregroundColor,
-                  ),
-            ),
-          ),
-        ],
       ),
     );
   }

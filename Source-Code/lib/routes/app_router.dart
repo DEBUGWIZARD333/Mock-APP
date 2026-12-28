@@ -2,38 +2,68 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../screens/destination_screen.dart';
+import '../screens/forgot_password_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/login_screen.dart';
 import '../screens/onboarding_screen.dart';
+import '../screens/profile_screen.dart';
 import '../screens/register_screen.dart';
 import '../screens/splash_screen.dart';
+import '../services/auth_service.dart';
 import '../widgets/main_navigation_scaffold.dart';
 
-GoRouter createAppRouter({
-  Future<bool> Function()? isAuthenticated,
-}) {
+GoRouter createAppRouter({AuthService? authService}) {
   final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+  final auth = authService ?? AuthService();
+  const authenticationRoutes = {
+    '/login',
+    '/register',
+    '/onboarding',
+    '/forgot-password',
+  };
+  const protectedRoutes = {
+    '/home',
+    '/calendar',
+    '/insights',
+    '/journal',
+    '/profile',
+  };
 
   return GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: '/splash',
+    redirect: (context, state) {
+      final location = state.matchedLocation;
+      if (authenticationRoutes.contains(location) && auth.hasCurrentUser) {
+        return '/home';
+      }
+      if (protectedRoutes.contains(location) && !auth.hasCurrentUser) {
+        return '/onboarding';
+      }
+      return null;
+    },
     routes: [
       GoRoute(
         path: '/splash',
         name: 'splash',
         builder: (context, state) => SplashScreen(
-          isAuthenticated: isAuthenticated,
+          isAuthenticated: auth.isAuthenticated,
         ),
       ),
       GoRoute(
         path: '/login',
         name: 'login',
-        builder: (context, state) => const LoginScreen(),
+        builder: (context, state) => LoginScreen(authService: auth),
       ),
       GoRoute(
         path: '/register',
         name: 'register',
-        builder: (context, state) => const RegisterScreen(),
+        builder: (context, state) => RegisterScreen(authService: auth),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        name: 'forgot-password',
+        builder: (context, state) => ForgotPasswordScreen(authService: auth),
       ),
       GoRoute(
         path: '/onboarding',
@@ -93,11 +123,7 @@ GoRouter createAppRouter({
               GoRoute(
                 path: '/profile',
                 name: 'profile',
-                builder: (context, state) => const DestinationScreen(
-                  title: 'Profile',
-                  description: 'Your profile and preferences will appear here.',
-                  icon: Icons.person_outline,
-                ),
+                builder: (context, state) => ProfileScreen(authService: auth),
               ),
             ],
           ),

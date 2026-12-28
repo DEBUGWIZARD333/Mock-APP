@@ -18,6 +18,9 @@ class AuthService {
   FirebaseFirestore get _database =>
       _firestore ?? FirebaseFirestore.instance;
 
+  bool get hasCurrentUser =>
+      FirebaseService.isInitialized && _auth.currentUser != null;
+
   Future<bool> isAuthenticated() async {
     if (!FirebaseService.isInitialized) {
       return false;
@@ -32,9 +35,7 @@ class AuthService {
     required String email,
     required String password,
   }) async {
-    if (!FirebaseService.isInitialized) {
-      throw const FirebaseNotConfiguredException();
-    }
+    _requireFirebase();
 
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
@@ -54,6 +55,33 @@ class AuthService {
       });
     } on FirebaseException catch (error) {
       throw UserProfileCreationException(error.code);
+    }
+  }
+
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) async {
+    _requireFirebase();
+    await _auth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+  }
+
+  Future<void> sendPasswordResetEmail({required String email}) async {
+    _requireFirebase();
+    await _auth.sendPasswordResetEmail(email: email.trim());
+  }
+
+  Future<void> signOut() async {
+    _requireFirebase();
+    await _auth.signOut();
+  }
+
+  void _requireFirebase() {
+    if (!FirebaseService.isInitialized) {
+      throw const FirebaseNotConfiguredException();
     }
   }
 }

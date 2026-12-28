@@ -26,10 +26,9 @@ provided by the app theme.
 ## Navigation
 
 GoRouter is configured in `lib/routes/app_router.dart`. Splash, onboarding, login and
-registration are entry routes; Home, Calendar, Insights and Profile share a stateful
-four-tab navigation shell. Journal is available as a pushed page from Home.
-The login form is still a navigation scaffold; registration is connected to Firebase
-Authentication and Firestore when project configuration is provided.
+registration are entry routes; forgot-password is available from login. Home, Calendar,
+Insights and Profile share a stateful four-tab navigation shell. Journal is available as
+a pushed page from Home.
 
 ## Firebase
 
@@ -52,10 +51,14 @@ flutter run `
 server secrets; configure appropriate restrictions in the Firebase/Google Cloud
 console. Each platform needs its own Firebase app ID.
 
-Registration creates a Firebase Authentication account and a `users/{uid}` Firestore
-document containing the user's name, email, UID and server creation timestamp. Configure
-Firestore security rules to allow each authenticated user to create only their own
-profile document; registration reports a profile-write error if rules deny the request.
+Email/password registration and login, password reset, and sign-out use Firebase Auth.
+Firebase Auth persists the session; startup restores it and GoRouter redirects signed-in
+users to Home while protecting app routes from signed-out users.
+
+Registration creates a `users/{uid}` Firestore document containing the user's name,
+email, UID and server creation timestamp. Configure Firestore security rules to allow
+each authenticated user to create only their own profile document; registration reports
+a profile-write error if rules deny the request.
 
 The starter habit provider keeps its streak in memory only; it resets when the app
 restarts. Persistence and Firebase-backed habit storage can be added once a project is
