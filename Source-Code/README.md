@@ -1,20 +1,48 @@
-# Source-Code/
+# Breakfast Habit Streak
 
-The Flutter application lives here. All `flutter` commands run from this folder.
+Flutter app source for `breakfast_habit_streak`.
+
+## Getting started
+
+From this folder, generate the Android and iOS runner projects, then fetch packages:
 
 ```powershell
-cd Source-Code
+flutter create --project-name breakfast_habit_streak --org com.socselite --platforms=android,ios .
 flutter pub get
-flutter run -d chrome --web-port=8080
-flutter run            # Android device / emulator
-flutter build apk --release
+flutter run
 ```
 
-## Starting a new project here
+The `flutter create` command adds the native runner projects to this existing app.
+Android builds require the Android SDK and a connected device or emulator. iOS builds
+require macOS and Xcode.
 
-If this folder is empty, scaffold the app in place:
+## Firebase
+
+Firebase initialization is wired through `lib/services/firebase_service.dart`. The app
+starts without Firebase project configuration and logs that Firebase is disabled. To
+initialize Firebase, pass the Firebase client options at run time:
 
 ```powershell
-flutter create . --project-name <your_app> --org com.example --platforms=android,web
+flutter run `
+  --dart-define=FIREBASE_API_KEY=your-api-key `
+  --dart-define=FIREBASE_PROJECT_ID=your-project-id `
+  --dart-define=FIREBASE_MESSAGING_SENDER_ID=your-sender-id `
+  --dart-define=FIREBASE_ANDROID_APP_ID=your-android-app-id `
+  --dart-define=FIREBASE_IOS_APP_ID=your-ios-app-id
 ```
 
+`FIREBASE_STORAGE_BUCKET` is optional. Firebase client API keys and app IDs are not
+server secrets; configure appropriate restrictions in the Firebase/Google Cloud
+console. Each platform needs its own Firebase app ID.
+
+The starter habit provider keeps its streak in memory only; it resets when the app
+restarts. Persistence and Firebase-backed habit storage can be added once a project is
+configured.
+
+## Checks
+
+```powershell
+flutter analyze
+flutter test
+flutter run
+```
