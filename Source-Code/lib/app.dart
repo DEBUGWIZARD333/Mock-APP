@@ -2,20 +2,34 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'providers/habit_provider.dart';
-import 'screens/home_screen.dart';
+import 'routes/app_router.dart';
 import 'utilities/app_theme.dart';
 
-class BreakfastHabitStreakApp extends StatelessWidget {
+class BreakfastHabitStreakApp extends StatefulWidget {
   const BreakfastHabitStreakApp({super.key});
+
+  @override
+  State<BreakfastHabitStreakApp> createState() =>
+      _BreakfastHabitStreakAppState();
+}
+
+class _BreakfastHabitStreakAppState extends State<BreakfastHabitStreakApp> {
+  late final _router = createAppRouter();
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => HabitProvider(),
-      child: MaterialApp(
+      child: MaterialApp.router(
         title: 'Breakfast Habit Streak',
         theme: AppTheme.light,
-        home: const HomeScreen(),
+        routerConfig: _router,
       ),
     );
   }

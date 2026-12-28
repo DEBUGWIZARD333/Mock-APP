@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/habit_provider.dart';
@@ -13,7 +14,16 @@ class HomeScreen extends StatelessWidget {
     final habit = context.watch<HabitProvider>().breakfastHabit;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Breakfast Habit Streak')),
+      appBar: AppBar(
+        title: const Text('Breakfast Habit Streak'),
+        actions: [
+          IconButton(
+            onPressed: () => context.push('/journal'),
+            tooltip: 'Open journal',
+            icon: const Icon(Icons.menu_book_outlined),
+          ),
+        ],
+      ),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xl),

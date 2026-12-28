@@ -23,6 +23,14 @@ palette, spacing, radius and shadow tokens in `lib/utilities/design_tokens.dart`
 Use `AppCard` from `lib/widgets/app_card.dart` for cards; button and input styles are
 provided by the app theme.
 
+## Navigation
+
+GoRouter is configured in `lib/routes/app_router.dart`. Splash, onboarding, login and
+registration are entry routes; Home, Calendar, Insights and Profile share a stateful
+four-tab navigation shell. Journal is available as a pushed page from Home.
+Login and registration screens provide navigation scaffolding; authentication is not
+connected yet.
+
 ## Firebase
 
 Firebase initialization is wired through `lib/services/firebase_service.dart`. The app
