@@ -34,7 +34,8 @@ class BreakfastTrackingService {
         ? entries
         : entries
             .where(
-              (entry) => CalendarDate.key(entry.date) < after.lastDateKey,
+              (entry) =>
+                  CalendarDate.key(entry.date).compareTo(after.lastDateKey) < 0,
             )
             .toList(growable: false);
     final page = remaining.take(pageSize).toList(growable: false);

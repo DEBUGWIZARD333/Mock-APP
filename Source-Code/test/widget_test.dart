@@ -106,6 +106,26 @@ void main() {
     expect(entries, hasLength(1));
   });
 
+  test('paginates local history in descending date order', () async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setStringList('breakfastEntries', [
+      '2026-12-01|2026-12-01T08:00:00.000',
+      '2026-12-03|2026-12-03T08:00:00.000',
+      '2026-12-02|2026-12-02T08:00:00.000',
+    ]);
+    final service = BreakfastTrackingService();
+
+    final firstPage = await service.getHistoryPage(pageSize: 1);
+    final secondPage = await service.getHistoryPage(
+      after: firstPage.nextCursor,
+      pageSize: 1,
+    );
+
+    expect(firstPage.entries.single.date.day, 3);
+    expect(secondPage.entries.single.date.day, 2);
+    expect(secondPage.nextCursor?.lastDateKey, '2026-12-02');
+  });
+
   testWidgets('starts directly in the offline tracker with navigation', (
     tester,
   ) async {
