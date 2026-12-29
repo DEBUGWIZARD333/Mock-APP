@@ -1,7 +1,11 @@
 import 'package:breakfast_habit_streak/app.dart';
+import 'package:breakfast_habit_streak/models/achievement.dart';
 import 'package:breakfast_habit_streak/models/breakfast_entry.dart';
 import 'package:breakfast_habit_streak/models/habit.dart';
+import 'package:breakfast_habit_streak/models/notification_preferences.dart';
 import 'package:breakfast_habit_streak/models/onboarding_preferences.dart';
+import 'package:breakfast_habit_streak/models/period_summary.dart';
+import 'package:breakfast_habit_streak/models/streak_summary.dart';
 import 'package:breakfast_habit_streak/providers/habit_provider.dart';
 import 'package:breakfast_habit_streak/screens/home_screen.dart';
 import 'package:breakfast_habit_streak/screens/register_screen.dart';
@@ -10,8 +14,71 @@ import 'package:breakfast_habit_streak/services/breakfast_tracking_service.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('calculates streaks by calendar day across DST boundaries', () {
+    final summary = StreakSummary.fromCompletionDates(
+      [
+        DateTime(2024, 3, 9, 23, 45),
+        DateTime.utc(2024, 3, 10),
+        DateTime(2024, 3, 11, 5),
+        DateTime.utc(2024, 3, 11),
+      ],
+      today: DateTime(2024, 3, 11, 23, 59),
+    );
+
+    expect(summary.current, 3);
+    expect(summary.longest, 3);
+    expect(summary.totalCompletedDays, 3);
+  });
+
+  test('summarizes elapsed, missed, completed, and pending days', () {
+    final summary = PeriodSummary.calculate(
+      completionDates: [DateTime(2026, 12, 1), DateTime(2026, 12, 2)],
+      startDate: DateTime(2026, 12, 1),
+      dayCount: 31,
+      today: DateTime(2026, 12, 3),
+    );
+
+    expect(summary.completedDays, 2);
+    expect(summary.missedDays, 1);
+    expect(summary.pendingDays, 28);
+    expect(summary.consistency, closeTo(2 / 3, 0.001));
+  });
+
+  test('loads valid notification preferences without enabling by default', () {
+    final preferences = NotificationPreferences.fromFirestore({
+      'enabled': true,
+      'reminderMinutesSinceMidnight': 7 * 60 + 30,
+      'weekdays': [1, 3, 5, 9],
+    });
+
+    expect(preferences.enabled, isTrue);
+    expect(preferences.reminderTime, '07:30');
+    expect(preferences.weekdays, [1, 3, 5]);
+    expect(
+      NotificationPreferences.fromFirestore(null).enabled,
+      isFalse,
+    );
+  });
+
+  test('resets a streak after a missed day and unlocks milestones', () {
+    final summary = StreakSummary.fromCompletionDates(
+      [DateTime(2024, 3, 9), DateTime(2024, 3, 11)],
+      today: DateTime(2024, 3, 11),
+    );
+
+    expect(summary.current, 1);
+    expect(summary.longest, 1);
+    expect(Achievement.nextFor(6)?.days, 7);
+    expect(Achievement.nextFor(100), isNull);
+    expect(Achievement.milestones.first.isUnlocked(3), isTrue);
+  });
+
   test('classifies daily status from local date and completion records', () {
     final today = DateTime(2026, 12, 29);
     final habit = Habit(
@@ -143,19 +210,13 @@ void main() {
 
     await tester.tap(find.text('Calendar'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Your breakfast history will appear here.'),
-      findsOneWidget,
-    );
+    expect(find.text('Breakfast calendar'), findsOneWidget);
     await tester.tap(find.text('Insights'));
     await tester.pumpAndSettle();
-    expect(find.text('Your habit insights will appear here.'), findsOneWidget);
+    expect(find.text('Weekly consistency'), findsOneWidget);
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Your profile and preferences will appear here.'),
-      findsOneWidget,
-    );
+    expect(find.text('Your profile'), findsOneWidget);
 
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
@@ -217,7 +278,12 @@ void main() {
     expect(authService.signedIn, isTrue);
     await tester.tap(find.byTooltip('Open journal'));
     await tester.pumpAndSettle();
-    expect(find.text('Your breakfast notes will appear here.'), findsOneWidget);
+    expect(
+      find.text(
+        'Firebase is not configured. Configure Firebase to use your journal.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('sends a password reset request', (tester) async {
@@ -442,10 +508,27 @@ class _FakeAuthService extends AuthService {
 }
 
 class _FakeBreakfastTrackingService extends BreakfastTrackingService {
-  _FakeBreakfastTrackingService({this.todayEntry});
+  _FakeBreakfastTrackingService({
+    this.todayEntry,
+    List<BreakfastEntry> entries = const [],
+  }) : entries = [...entries];
 
   BreakfastEntry? todayEntry;
+  final List<BreakfastEntry> entries;
   int createCount = 0;
+
+  @override
+  Future<List<BreakfastEntry>> getAllEntries() async => [
+        ...entries,
+        if (todayEntry case final entry?)
+          if (!entries.any(
+            (existing) =>
+                existing.date.year == entry.date.year &&
+                existing.date.month == entry.date.month &&
+                existing.date.day == entry.date.day,
+          ))
+            entry,
+      ];
 
   @override
   Future<List<BreakfastEntry>> getCurrentWeekEntries() async =>

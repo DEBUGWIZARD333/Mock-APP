@@ -1,0 +1,205 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validNotificationPreferences(preferences) {
+      return preferences is map
+        && preferences.keys().hasAll([
+          'enabled',
+          'reminderMinutesSinceMidnight',
+          'weekdays'
+        ])
+        && preferences.keys().hasOnly([
+          'enabled',
+          'reminderMinutesSinceMidnight',
+          'weekdays'
+        ])
+        && preferences.enabled is bool
+        && preferences.reminderMinutesSinceMidnight is int
+        && preferences.reminderMinutesSinceMidnight >= 0
+        && preferences.reminderMinutesSinceMidnight < 1440
+        && preferences.weekdays is list
+        && preferences.weekdays.size() <= 7
+        && preferences.weekdays.toSet().hasOnly([1, 2, 3, 4, 5, 6, 7]);
+    }
+
+    function validProfile(uid, data) {
+      return data.keys().hasOnly([
+          'uid',
+          'name',
+          'email',
+          'createdAt',
+          'preferredBreakfastReminderTime',
+          'weeklyBreakfastGoal',
+          'onboardingCompleted',
+          'onboardingCompletedAt',
+          'photoPath',
+          'notificationPreferences'
+        ])
+        && data.uid == uid
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 80
+        && data.email == request.auth.token.email
+        && data.createdAt is timestamp
+        && (!('preferredBreakfastReminderTime' in data)
+          || data.preferredBreakfastReminderTime == null
+          || (data.preferredBreakfastReminderTime is string
+            && data.preferredBreakfastReminderTime.matches(
+              '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+            )))
+        && (!('weeklyBreakfastGoal' in data)
+          || data.weeklyBreakfastGoal == null
+          || (data.weeklyBreakfastGoal is int
+            && data.weeklyBreakfastGoal >= 1
+            && data.weeklyBreakfastGoal <= 7))
+        && (!('onboardingCompleted' in data)
+          || data.onboardingCompleted is bool)
+        && (!('photoPath' in data)
+          || data.photoPath == null
+          || (data.photoPath is string
+            && data.photoPath.matches(
+              '^users/' + uid + '/profile/[^/]+$'
+            )))
+        && (!('notificationPreferences' in data)
+          || validNotificationPreferences(data.notificationPreferences));
+    }
+
+    match /users/{uid} {
+      allow read: if signedInAs(uid);
+      allow create: if signedInAs(uid)
+        && validProfile(uid, request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedInAs(uid)
+        && validProfile(uid, request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if signedInAs(uid);
+
+      match /breakfastEntries/{entryDate} {
+        allow read: if signedInAs(uid);
+        allow create: if signedInAs(uid)
+          && request.resource.data.keys().hasOnly([
+            'userId',
+            'date',
+            'completedAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'userId',
+            'date',
+            'completedAt'
+          ])
+          && request.resource.data.userId == uid
+          && request.resource.data.date == entryDate
+          && entryDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.completedAt == request.time;
+        allow update: if false;
+        allow delete: if signedInAs(uid);
+      }
+
+      match /journalEntries/{entryId} {
+        allow read: if signedInAs(uid);
+        allow create: if signedInAs(uid)
+          && request.resource.data.keys().hasOnly([
+            'userId',
+            'date',
+            'name',
+            'description',
+            'imagePath',
+            'createdAt',
+            'updatedAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'userId',
+            'date',
+            'name',
+            'description',
+            'imagePath',
+            'createdAt',
+            'updatedAt'
+          ])
+          && request.resource.data.userId == uid
+          && request.resource.data.date.matches(
+            '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+          )
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 100
+          && request.resource.data.description is string
+          && request.resource.data.description.size() <= 2000
+          && (request.resource.data.imagePath == null
+            || (request.resource.data.imagePath is string
+              && request.resource.data.imagePath.matches(
+                '^users/' + uid + '/journalImages/[^/]+$'
+              )))
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+        allow update: if signedInAs(uid)
+          && request.resource.data.keys().hasOnly([
+            'userId',
+            'date',
+            'name',
+            'description',
+            'imagePath',
+            'createdAt',
+            'updatedAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'userId',
+            'date',
+            'name',
+            'description',
+            'imagePath',
+            'createdAt',
+            'updatedAt'
+          ])
+          && request.resource.data.userId == uid
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.date.matches(
+            '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+          )
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 100
+          && request.resource.data.description is string
+          && request.resource.data.description.size() <= 2000
+          && (request.resource.data.imagePath == null
+            || (request.resource.data.imagePath is string
+              && request.resource.data.imagePath.matches(
+                '^users/' + uid + '/journalImages/[^/]+$'
+              )))
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if signedInAs(uid);
+      }
+
+      match /notificationHistory/{notificationId} {
+        allow read: if signedInAs(uid);
+        allow create: if signedInAs(uid)
+          && request.resource.data.keys().hasOnly([
+            'type',
+            'title',
+            'body',
+            'createdAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'type',
+            'title',
+            'body',
+            'createdAt'
+          ])
+          && request.resource.data.type in ['reminder', 'achievement']
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 120
+          && request.resource.data.body is string
+          && request.resource.data.body.size() <= 500
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if signedInAs(uid);
+      }
+    }
+  }
+}

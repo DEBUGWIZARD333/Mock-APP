@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'providers/habit_provider.dart';
+import 'providers/app_theme_controller.dart';
 import 'routes/app_router.dart';
 import 'services/auth_service.dart';
 import 'services/breakfast_tracking_service.dart';
@@ -35,14 +36,25 @@ class _BreakfastHabitStreakAppState extends State<BreakfastHabitStreakApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => HabitProvider(
-        trackingService: widget.breakfastTrackingService,
-      ),
-      child: MaterialApp.router(
-        title: 'Breakfast Habit Streak',
-        theme: AppTheme.light,
-        routerConfig: _router,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => HabitProvider(
+            trackingService: widget.breakfastTrackingService,
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => AppThemeController()..load(),
+        ),
+      ],
+      child: Consumer<AppThemeController>(
+        builder: (context, themeController, child) => MaterialApp.router(
+          title: 'Breakfast Habit Streak',
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: themeController.themeMode,
+          routerConfig: _router,
+        ),
       ),
     );
   }

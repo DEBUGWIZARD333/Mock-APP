@@ -2,14 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../models/onboarding_preferences.dart';
-import '../screens/destination_screen.dart';
+import '../screens/calendar_screen.dart';
 import '../screens/forgot_password_screen.dart';
 import '../screens/home_screen.dart';
+import '../screens/history_screen.dart';
+import '../screens/insights_screen.dart';
+import '../screens/journal_screen.dart';
 import '../screens/login_screen.dart';
 import '../screens/onboarding_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/register_screen.dart';
+import '../screens/settings_screen.dart';
 import '../screens/splash_screen.dart';
+import '../screens/tips_screen.dart';
+import '../screens/notification_history_screen.dart';
 import '../services/auth_service.dart';
 import '../widgets/main_navigation_scaffold.dart';
 
@@ -28,6 +34,10 @@ GoRouter createAppRouter({AuthService? authService}) {
     '/insights',
     '/journal',
     '/profile',
+    '/history',
+    '/tips',
+    '/settings',
+    '/notifications',
   };
 
   return GoRouter(
@@ -98,11 +108,29 @@ GoRouter createAppRouter({AuthService? authService}) {
       GoRoute(
         path: '/journal',
         name: 'journal',
-        builder: (context, state) => const DestinationScreen(
-          title: 'Journal',
-          description: 'Your breakfast notes will appear here.',
-          icon: Icons.menu_book_outlined,
+        builder: (context, state) => JournalScreen(
+          initialDate: state.extra is DateTime ? state.extra as DateTime : null,
         ),
+      ),
+      GoRoute(
+        path: '/history',
+        name: 'history',
+        builder: (context, state) => const HistoryScreen(),
+      ),
+      GoRoute(
+        path: '/tips',
+        name: 'tips',
+        builder: (context, state) => const TipsScreen(),
+      ),
+      GoRoute(
+        path: '/settings',
+        name: 'settings',
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        name: 'notifications',
+        builder: (context, state) => const NotificationHistoryScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
@@ -122,11 +150,7 @@ GoRouter createAppRouter({AuthService? authService}) {
               GoRoute(
                 path: '/calendar',
                 name: 'calendar',
-                builder: (context, state) => const DestinationScreen(
-                  title: 'Calendar',
-                  description: 'Your breakfast history will appear here.',
-                  icon: Icons.calendar_month_outlined,
-                ),
+                builder: (context, state) => const CalendarScreen(),
               ),
             ],
           ),
@@ -135,11 +159,7 @@ GoRouter createAppRouter({AuthService? authService}) {
               GoRoute(
                 path: '/insights',
                 name: 'insights',
-                builder: (context, state) => const DestinationScreen(
-                  title: 'Insights',
-                  description: 'Your habit insights will appear here.',
-                  icon: Icons.insights_outlined,
-                ),
+                builder: (context, state) => const InsightsScreen(),
               ),
             ],
           ),

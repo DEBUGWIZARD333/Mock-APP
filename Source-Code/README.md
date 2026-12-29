@@ -61,9 +61,9 @@ are carried through registration or login and saved in `users/{uid}`. The profil
 includes `preferredBreakfastReminderTime` (`HH:mm` or null), `weeklyBreakfastGoal`
 (1-7 or null), `onboardingCompleted`, and `onboardingCompletedAt`, as well as the
 user's name, email, UID and server creation timestamp. Registration creates the profile;
-login merges onboarding preferences into an existing profile. Configure Firestore rules
-to allow each authenticated user to read and write only their own profile document;
-profile-read and profile-write errors are surfaced in the app.
+login merges onboarding preferences into an existing profile. The repository includes owner-scoped Firestore and Storage rules in `firestore.rules`
+and `storage.rules`. Deploy them with `firebase deploy --only firestore:rules,storage`
+from this folder. The settings UI and services surface profile-read and write errors.
 
 The dashboard loads the greeting name from the signed-in user's Firestore profile.
 Breakfast entries are stored at
@@ -91,10 +91,22 @@ After a successful completion, the dashboard animates a motivational confirmatio
 updates its current statistics, and lets the user open today's entry to view its date
 and completion time. Each day is marked Completed when an entry exists, Missed when
 the local date has passed without an entry, or Pending for today and future dates.
+Streaks, totals, achievements, calendar statuses, and analytics are calculated from
+the user's full completion history. The history screen pages older entries from
+Firestore.
 
-Weekly statuses and completion totals are hydrated from Firestore. Current and longest
-streak calculations use the dates loaded for the current week; full historical streak
-hydration is not implemented yet.
+The breakfast journal stores text in Firestore and optional private photos in Storage.
+Photo bytes are loaded through authenticated Storage requests, not public download URLs.
+The account deletion flow reauthenticates the user and removes the app's known
+Firestore collections, Storage objects, profile document, and Firebase Auth account.
+If new private subcollections are added, include them in the account cleanup service.
+Breakfast completion records cannot be updated; owners can delete their own records
+for account cleanup.
+
+Reminder preferences are stored under the authenticated user's profile and scheduled
+as local notifications in the device's timezone. Theme choice is stored locally on
+the device. Legal/help pages contain informational text and are not substitutes for
+published legal advice or medical advice.
 
 ## Checks
 
@@ -103,3 +115,20 @@ flutter analyze
 flutter test
 flutter run
 ```
+
+The repository's GitHub Actions workflow runs Firestore/Storage emulator rule tests,
+formatting, analysis, Flutter tests, and a release Android build on hosted runners.
+Add these repository Actions secrets to build an APK connected to your Firebase
+Android app:
+
+- `FIREBASE_API_KEY`
+- `FIREBASE_PROJECT_ID`
+- `FIREBASE_MESSAGING_SENDER_ID`
+- `FIREBASE_ANDROID_APP_ID`
+- `FIREBASE_STORAGE_BUCKET` (optional)
+
+The generated APK is uploaded as the `breakfast-habit-streak-android` workflow
+artifact. The workflow uses Flutter's default release signing; configure a protected
+release keystore before distributing the APK publicly. Authentication credentials
+are not included in the build. Enable Email/Password in Firebase Authentication and
+create a test account in the app or Firebase Console.

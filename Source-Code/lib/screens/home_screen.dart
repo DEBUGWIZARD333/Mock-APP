@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/breakfast_entry.dart';
+import '../models/achievement.dart';
 import '../models/habit.dart';
 import '../providers/habit_provider.dart';
 import '../services/auth_service.dart';
+import '../utilities/daily_status_presentation.dart';
 import '../utilities/design_tokens.dart';
 import '../widgets/app_card.dart';
 import '../widgets/status_message.dart';
@@ -100,6 +102,11 @@ class _HomeScreenState extends State<HomeScreen>
                       StatusMessage(message: message, isError: true),
                       const SizedBox(height: AppSpacing.lg),
                     ],
+                    if (habitProvider.notificationErrorMessage
+                        case final message?) ...[
+                      StatusMessage(message: message, isError: true),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
                     if (snapshot.hasError) ...[
                       StatusMessage(
                         message:
@@ -120,6 +127,10 @@ class _HomeScreenState extends State<HomeScreen>
                     ],
                     const SizedBox(height: AppSpacing.xl),
                     _buildStreakCard(context, habit),
+                    const SizedBox(height: AppSpacing.md),
+                    _buildMilestoneCard(context, habitProvider),
+                    const SizedBox(height: AppSpacing.md),
+                    _buildQuickNavigation(context),
                     const SizedBox(height: AppSpacing.lg),
                     _buildTodayCard(
                       context,
@@ -328,6 +339,101 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  Widget _buildMilestoneCard(
+    BuildContext context,
+    HabitProvider habitProvider,
+  ) {
+    final milestone = habitProvider.nextAchievement;
+    final theme = Theme.of(context);
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            milestone == null ? 'All milestones reached' : 'Next milestone',
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            milestone == null
+                ? 'You have earned every streak badge.'
+                : '${milestone.title} - ${milestone.days} consecutive days',
+            style: theme.textTheme.bodyMedium,
+          ),
+          if (milestone != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            Semantics(
+              label:
+                  '${habitProvider.currentStreak} of ${milestone.days} days '
+                  'toward ${milestone.title}',
+              child: LinearProgressIndicator(
+                value: habitProvider.nextAchievementProgress,
+                minHeight: 8,
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+                backgroundColor: DesignColors.softGreen,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              '${habitProvider.currentStreak} of ${milestone.days} days',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: DesignColors.mutedInk,
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: Achievement.milestones.map((achievement) {
+              final unlocked =
+                  achievement.isUnlocked(habitProvider.longestStreak);
+              return Chip(
+                avatar: Icon(
+                  unlocked ? Icons.verified_rounded : Icons.lock_outline,
+                  size: 16,
+                  color: unlocked
+                      ? DesignColors.green
+                      : DesignColors.mutedInk,
+                ),
+                label: Text('${achievement.days} days'),
+                visualDensity: VisualDensity.compact,
+                backgroundColor:
+                    unlocked ? DesignColors.softGreen : DesignColors.cream,
+              );
+            }).toList(growable: false),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickNavigation(BuildContext context) {
+    return Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.xs,
+      alignment: WrapAlignment.spaceBetween,
+      children: [
+        TextButton.icon(
+          onPressed: () => context.push('/history'),
+          icon: const Icon(Icons.history_rounded),
+          label: const Text('History'),
+        ),
+        TextButton.icon(
+          onPressed: () => context.push('/tips'),
+          icon: const Icon(Icons.lightbulb_outline_rounded),
+          label: const Text('Breakfast tips'),
+        ),
+        TextButton.icon(
+          onPressed: () => context.push('/settings'),
+          icon: const Icon(Icons.settings_outlined),
+          label: const Text('Settings'),
+        ),
+      ],
+    );
+  }
+
   Widget _buildTodayCard(
     BuildContext context, {
     required DailyBreakfastStatus status,
@@ -347,10 +453,10 @@ class _HomeScreenState extends State<HomeScreen>
           Row(
             children: [
               CircleAvatar(
-                backgroundColor: _statusBackground(status),
+                backgroundColor: DailyStatusPresentation.background(status),
                 child: Icon(
-                  _statusIcon(status),
-                  color: _statusColor(status),
+                  DailyStatusPresentation.icon(status),
+                  color: DailyStatusPresentation.color(status),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -363,7 +469,7 @@ class _HomeScreenState extends State<HomeScreen>
                     Text(
                       _statusMessage(status),
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: _statusColor(status),
+                        color: DailyStatusPresentation.color(status),
                       ),
                     ),
                   ],
@@ -384,7 +490,9 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   )
                 : Icon(
-                    isComplete ? _statusIcon(status) : Icons.restaurant_outlined,
+                    isComplete
+                        ? DailyStatusPresentation.icon(status)
+                        : Icons.restaurant_outlined,
                   ),
             label: Text(
               isLoading
@@ -580,13 +688,14 @@ class _HomeScreenState extends State<HomeScreen>
 
               return Expanded(
                 child: Semantics(
-                  label: '${dayNames[index]}: ${_statusName(status)}',
+                  label:
+                      '${dayNames[index]}: ${DailyStatusPresentation.label(status)}',
                   child: Column(
                     children: [
                       Text(
                         dayNames[index],
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: _statusColor(status),
+                          color: DailyStatusPresentation.color(status),
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
@@ -596,19 +705,19 @@ class _HomeScreenState extends State<HomeScreen>
                         decoration: BoxDecoration(
                           color: completed
                               ? DesignColors.green
-                              : _statusBackground(status),
+                              : DailyStatusPresentation.background(status),
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: _statusColor(status),
+                            color: DailyStatusPresentation.color(status),
                             width: isToday ? 2 : 1,
                           ),
                         ),
                         child: Icon(
-                          _statusIcon(status),
+                          DailyStatusPresentation.icon(status),
                           size: 17,
                           color: completed
                               ? DesignColors.white
-                              : _statusColor(status),
+                              : DailyStatusPresentation.color(status),
                         ),
                       ),
                     ],
@@ -638,51 +747,19 @@ class _HomeScreenState extends State<HomeScreen>
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(
-          _statusIcon(status),
+          DailyStatusPresentation.icon(status),
           size: 18,
-          color: _statusColor(status),
+          color: DailyStatusPresentation.color(status),
         ),
         const SizedBox(width: AppSpacing.xs),
         Text(
-          _statusName(status),
+          DailyStatusPresentation.label(status),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: _statusColor(status),
+                color: DailyStatusPresentation.color(status),
               ),
         ),
       ],
     );
-  }
-
-  Color _statusColor(DailyBreakfastStatus status) {
-    return switch (status) {
-      DailyBreakfastStatus.completed => DesignColors.green,
-      DailyBreakfastStatus.missed => DesignColors.error,
-      DailyBreakfastStatus.pending => DesignColors.mutedInk,
-    };
-  }
-
-  Color _statusBackground(DailyBreakfastStatus status) {
-    return switch (status) {
-      DailyBreakfastStatus.completed => DesignColors.softGreen,
-      DailyBreakfastStatus.missed => const Color(0xFFFCE8E6),
-      DailyBreakfastStatus.pending => DesignColors.cream,
-    };
-  }
-
-  IconData _statusIcon(DailyBreakfastStatus status) {
-    return switch (status) {
-      DailyBreakfastStatus.completed => Icons.check_rounded,
-      DailyBreakfastStatus.missed => Icons.close_rounded,
-      DailyBreakfastStatus.pending => Icons.schedule_outlined,
-    };
-  }
-
-  String _statusName(DailyBreakfastStatus status) {
-    return switch (status) {
-      DailyBreakfastStatus.completed => 'Completed',
-      DailyBreakfastStatus.missed => 'Missed',
-      DailyBreakfastStatus.pending => 'Pending',
-    };
   }
 
   String _statusMessage(DailyBreakfastStatus status) {

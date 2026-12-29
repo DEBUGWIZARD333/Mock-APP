@@ -10,6 +10,7 @@ class Habit {
     required this.currentStreak,
     required this.completedToday,
     this.longestStreak = 0,
+    this.totalCompletedDays = 0,
     this.weeklyCompletionDays = const [],
     this.completedDates = const [],
   });
@@ -18,6 +19,7 @@ class Habit {
   final int currentStreak;
   final bool completedToday;
   final int longestStreak;
+  final int totalCompletedDays;
   final List<bool> weeklyCompletionDays;
   final List<DateTime> completedDates;
 

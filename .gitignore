@@ -6,6 +6,7 @@
 **/android/.gradle/
 **/android/local.properties
 **/.flutter-plugins-dependencies
+**/node_modules/
 *.cache.dill*
 
 # Session logs stay local; the folder is kept via .gitkeep

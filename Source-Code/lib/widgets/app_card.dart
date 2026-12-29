@@ -19,7 +19,7 @@ class AppCard extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: DesignColors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: borderRadius,
         boxShadow: AppShadows.card,
       ),

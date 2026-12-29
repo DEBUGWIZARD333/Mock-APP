@@ -1,27 +1,79 @@
-import 'package:flutter/foundation.dart';
+import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import '../models/achievement.dart';
 import '../models/breakfast_entry.dart';
 import '../models/habit.dart';
+import '../models/streak_summary.dart';
 import '../services/breakfast_tracking_service.dart';
+import '../services/notification_settings_service.dart';
+import '../utilities/calendar_date.dart';
 
 class HabitProvider extends ChangeNotifier {
-  HabitProvider({BreakfastTrackingService? trackingService})
-      : _trackingService = trackingService ?? BreakfastTrackingService();
+  HabitProvider({
+    BreakfastTrackingService? trackingService,
+    NotificationSettingsService? notificationService,
+  })
+      : _trackingService = trackingService ?? BreakfastTrackingService(),
+        _notificationService =
+            notificationService ?? NotificationSettingsService() {
+    _lastObservedLocalDate = CalendarDate.fromDateTime(DateTime.now());
+    _scheduleNextLocalDayRefresh();
+  }
 
   final BreakfastTrackingService _trackingService;
+  final NotificationSettingsService _notificationService;
   final Set<DateTime> _completionDates = {};
-  List<BreakfastEntry> _currentWeekEntries = [];
+  List<BreakfastEntry> _completionEntries = [];
   BreakfastEntry? _todayEntry;
-  bool _isLoadingCurrentWeekEntries = false;
-  bool _hasLoadedCurrentWeekEntries = false;
+  bool _isLoadingCompletionHistory = false;
+  bool _hasLoadedCompletionHistory = false;
   bool _isSubmitting = false;
   String? _errorMessage;
+  String? _notificationErrorMessage;
+  int _userDataGeneration = 0;
+  DateTime _lastObservedLocalDate = DateTime.utc(1970);
+  Timer? _localDayTimer;
+  DateTime? _cachedStreakDate;
+  StreakSummary? _cachedStreakSummary;
 
   BreakfastEntry? get todayEntry => _todayEntry;
-  bool get isLoadingCurrentWeekEntries => _isLoadingCurrentWeekEntries;
-  bool get hasLoadedCurrentWeekEntries => _hasLoadedCurrentWeekEntries;
+  bool get isLoadingCurrentWeekEntries => _isLoadingCompletionHistory;
+  bool get hasLoadedCurrentWeekEntries => _hasLoadedCompletionHistory;
+  bool get isLoadingCompletionHistory => _isLoadingCompletionHistory;
+  bool get hasLoadedCompletionHistory => _hasLoadedCompletionHistory;
   bool get isSubmitting => _isSubmitting;
   String? get errorMessage => _errorMessage;
+  String? get notificationErrorMessage => _notificationErrorMessage;
+  List<BreakfastEntry> get completionEntries =>
+      List.unmodifiable(_completionEntries);
+  int get currentStreak => _streakSummary.current;
+  int get longestStreak => _streakSummary.longest;
+  int get totalCompletedDays => _streakSummary.totalCompletedDays;
+  List<Achievement> get achievements => Achievement.milestones;
+  Achievement? get nextAchievement =>
+      Achievement.nextFor(longestStreak);
+  double get nextAchievementProgress {
+    final achievement = nextAchievement;
+    if (achievement == null) {
+      return 1;
+    }
+    return (currentStreak / achievement.days).clamp(0.0, 1.0).toDouble();
+  }
+
+  StreakSummary get _streakSummary {
+    final today = CalendarDate.fromDateTime(DateTime.now());
+    if (_cachedStreakDate != today || _cachedStreakSummary == null) {
+      _cachedStreakDate = today;
+      _cachedStreakSummary = StreakSummary.fromCompletionDates(
+        _completionDates,
+        today: today,
+      );
+    }
+    return _cachedStreakSummary!;
+  }
 
   Habit get breakfastHabit {
     final today = _dateOnly(DateTime.now());
@@ -36,108 +88,170 @@ class HabitProvider extends ChangeNotifier {
 
     return Habit(
       name: 'Eat breakfast',
-      currentStreak: _currentStreak(today),
+      currentStreak: _streakSummary.current,
       completedToday: _completionDates.contains(today),
-      longestStreak: _longestStreak,
+      longestStreak: _streakSummary.longest,
+      totalCompletedDays: _streakSummary.totalCompletedDays,
       weeklyCompletionDays: weeklyCompletionDays,
       completedDates: _completionDates.toList(growable: false),
     );
   }
 
-  Future<void> loadCurrentWeekEntries() async {
-    if (_isLoadingCurrentWeekEntries || _isSubmitting) {
+  Future<void> loadCurrentWeekEntries() => loadCompletionHistory();
+
+  Future<void> loadCompletionHistory({bool preserveExisting = false}) async {
+    if (_isLoadingCompletionHistory || _isSubmitting) {
       return;
     }
 
-    _isLoadingCurrentWeekEntries = true;
-    _hasLoadedCurrentWeekEntries = false;
+    final generation = _userDataGeneration;
+    _isLoadingCompletionHistory = true;
     _errorMessage = null;
-    _currentWeekEntries = [];
     _todayEntry = null;
-    _completionDates.clear();
+    if (!preserveExisting) {
+      _hasLoadedCompletionHistory = false;
+      _completionEntries = [];
+      _completionDates.clear();
+      _invalidateStreakSummary();
+    }
     notifyListeners();
 
     try {
-      _currentWeekEntries = await _trackingService.getCurrentWeekEntries();
-      _hasLoadedCurrentWeekEntries = true;
+      final entries = await _trackingService.getAllEntries();
+      if (generation != _userDataGeneration) {
+        return;
+      }
+      _completionEntries = entries;
+      _hasLoadedCompletionHistory = true;
       _completionDates.addAll(
-        _currentWeekEntries.map((entry) => _dateOnly(entry.date)),
+        _completionEntries.map((entry) => _dateOnly(entry.date)),
       );
+      _invalidateStreakSummary();
       final today = _dateOnly(DateTime.now());
-      for (final entry in _currentWeekEntries) {
+      for (final entry in _completionEntries) {
         if (_dateOnly(entry.date) == today) {
           _todayEntry = entry;
           break;
         }
       }
     } on BreakfastTrackingException catch (error) {
-      _errorMessage = error.message;
+      if (generation == _userDataGeneration) {
+        _errorMessage = error.message;
+      }
     } finally {
-      _isLoadingCurrentWeekEntries = false;
-      notifyListeners();
+      if (generation == _userDataGeneration) {
+        _isLoadingCompletionHistory = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> markBreakfastComplete() async {
-    if (_isLoadingCurrentWeekEntries || _isSubmitting || _todayEntry != null) {
+    if (_isLoadingCompletionHistory || _isSubmitting || _todayEntry != null) {
       return;
     }
 
+    final generation = _userDataGeneration;
+    final previousLongestStreak = _streakSummary.longest;
     _isSubmitting = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
       final result = await _trackingService.markCompletedToday();
+      if (generation != _userDataGeneration) {
+        return;
+      }
       _todayEntry = result.entry;
       _completionDates.add(_dateOnly(result.entry.date));
-      if (!_currentWeekEntries.any(
+      _invalidateStreakSummary();
+      if (!_completionEntries.any(
         (entry) => _dateOnly(entry.date) == _dateOnly(result.entry.date),
       )) {
-        _currentWeekEntries = [..._currentWeekEntries, result.entry];
+        _completionEntries = [..._completionEntries, result.entry];
       }
+      await _recordNewAchievements(
+        previousLongestStreak,
+        _streakSummary.longest,
+      );
     } on BreakfastTrackingException catch (error) {
-      _errorMessage = error.message;
-    } finally {
-      _isSubmitting = false;
-      notifyListeners();
-    }
-  }
-
-  int _currentStreak(DateTime today) {
-    var date = _completionDates.contains(today)
-        ? today
-        : today.subtract(const Duration(days: 1));
-    var streak = 0;
-
-    while (_completionDates.contains(date)) {
-      streak++;
-      date = date.subtract(const Duration(days: 1));
-    }
-
-    return streak;
-  }
-
-  int get _longestStreak {
-    final dates = _completionDates.toList()..sort();
-    var longest = 0;
-    var current = 0;
-    DateTime? previous;
-
-    for (final date in dates) {
-      current = previous != null &&
-              date.difference(previous).inDays == 1
-          ? current + 1
-          : 1;
-      if (current > longest) {
-        longest = current;
+      if (generation == _userDataGeneration) {
+        _errorMessage = error.message;
       }
-      previous = date;
+    } finally {
+      if (generation == _userDataGeneration) {
+        _isSubmitting = false;
+        notifyListeners();
+      }
     }
-
-    return longest;
   }
 
-  DateTime _dateOnly(DateTime date) =>
-      DateTime.utc(date.year, date.month, date.day);
+  void clearUserData() {
+    _userDataGeneration++;
+    _completionDates.clear();
+    _invalidateStreakSummary();
+    _completionEntries = [];
+    _todayEntry = null;
+    _isLoadingCompletionHistory = false;
+    _isSubmitting = false;
+    _hasLoadedCompletionHistory = false;
+    _errorMessage = null;
+    _notificationErrorMessage = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _localDayTimer?.cancel();
+    super.dispose();
+  }
+
+  void _scheduleNextLocalDayRefresh() {
+    final now = DateTime.now();
+    final nextLocalMidnight = DateTime(now.year, now.month, now.day + 1);
+    _localDayTimer = Timer(
+      nextLocalMidnight.difference(now),
+      _handleLocalDayBoundary,
+    );
+  }
+
+  void _handleLocalDayBoundary() {
+    final currentDate = CalendarDate.fromDateTime(DateTime.now());
+    if (currentDate != _lastObservedLocalDate) {
+      _lastObservedLocalDate = currentDate;
+      notifyListeners();
+      if (_hasLoadedCompletionHistory) {
+        unawaited(loadCompletionHistory(preserveExisting: true));
+      }
+    }
+    _scheduleNextLocalDayRefresh();
+  }
+
+  void _invalidateStreakSummary() {
+    _cachedStreakDate = null;
+    _cachedStreakSummary = null;
+  }
+
+  Future<void> _recordNewAchievements(int previousLongest, int longest) async {
+    _notificationErrorMessage = null;
+    for (final achievement in Achievement.milestones) {
+      if (previousLongest >= achievement.days ||
+          longest < achievement.days) {
+        continue;
+      }
+      try {
+        await _notificationService.recordAchievement(achievement);
+      } on NotificationSettingsException catch (error) {
+        _notificationErrorMessage = error.message;
+      } on PlatformException catch (error) {
+        _notificationErrorMessage =
+            'Achievement notification could not be shown: ${error.message}';
+      } on MissingPluginException catch (error) {
+        _notificationErrorMessage =
+            'Achievement notifications are unavailable: ${error.message}';
+      }
+    }
+  }
+
+  DateTime _dateOnly(DateTime date) => CalendarDate.fromDateTime(date);
 }
