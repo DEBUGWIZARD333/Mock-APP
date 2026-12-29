@@ -10,13 +10,16 @@ class HabitProvider extends ChangeNotifier {
 
   final BreakfastTrackingService _trackingService;
   final Set<DateTime> _completionDates = {};
+  List<BreakfastEntry> _currentWeekEntries = [];
   BreakfastEntry? _todayEntry;
-  bool _isLoadingTodayEntry = false;
+  bool _isLoadingCurrentWeekEntries = false;
+  bool _hasLoadedCurrentWeekEntries = false;
   bool _isSubmitting = false;
   String? _errorMessage;
 
   BreakfastEntry? get todayEntry => _todayEntry;
-  bool get isLoadingTodayEntry => _isLoadingTodayEntry;
+  bool get isLoadingCurrentWeekEntries => _isLoadingCurrentWeekEntries;
+  bool get hasLoadedCurrentWeekEntries => _hasLoadedCurrentWeekEntries;
   bool get isSubmitting => _isSubmitting;
   String? get errorMessage => _errorMessage;
 
@@ -37,36 +40,46 @@ class HabitProvider extends ChangeNotifier {
       completedToday: _completionDates.contains(today),
       longestStreak: _longestStreak,
       weeklyCompletionDays: weeklyCompletionDays,
+      completedDates: _completionDates.toList(growable: false),
     );
   }
 
-  Future<void> loadTodayEntry() async {
-    if (_isLoadingTodayEntry || _isSubmitting) {
+  Future<void> loadCurrentWeekEntries() async {
+    if (_isLoadingCurrentWeekEntries || _isSubmitting) {
       return;
     }
 
-    _isLoadingTodayEntry = true;
+    _isLoadingCurrentWeekEntries = true;
+    _hasLoadedCurrentWeekEntries = false;
     _errorMessage = null;
+    _currentWeekEntries = [];
     _todayEntry = null;
     _completionDates.clear();
     notifyListeners();
 
     try {
-      _todayEntry = await _trackingService.getTodayEntry();
-      final entry = _todayEntry;
-      if (entry != null) {
-        _completionDates.add(_dateOnly(entry.date));
+      _currentWeekEntries = await _trackingService.getCurrentWeekEntries();
+      _hasLoadedCurrentWeekEntries = true;
+      _completionDates.addAll(
+        _currentWeekEntries.map((entry) => _dateOnly(entry.date)),
+      );
+      final today = _dateOnly(DateTime.now());
+      for (final entry in _currentWeekEntries) {
+        if (_dateOnly(entry.date) == today) {
+          _todayEntry = entry;
+          break;
+        }
       }
     } on BreakfastTrackingException catch (error) {
       _errorMessage = error.message;
     } finally {
-      _isLoadingTodayEntry = false;
+      _isLoadingCurrentWeekEntries = false;
       notifyListeners();
     }
   }
 
   Future<void> markBreakfastComplete() async {
-    if (_isLoadingTodayEntry || _isSubmitting || _todayEntry != null) {
+    if (_isLoadingCurrentWeekEntries || _isSubmitting || _todayEntry != null) {
       return;
     }
 
@@ -78,6 +91,11 @@ class HabitProvider extends ChangeNotifier {
       final result = await _trackingService.markCompletedToday();
       _todayEntry = result.entry;
       _completionDates.add(_dateOnly(result.entry.date));
+      if (!_currentWeekEntries.any(
+        (entry) => _dateOnly(entry.date) == _dateOnly(result.entry.date),
+      )) {
+        _currentWeekEntries = [..._currentWeekEntries, result.entry];
+      }
     } on BreakfastTrackingException catch (error) {
       _errorMessage = error.message;
     } finally {

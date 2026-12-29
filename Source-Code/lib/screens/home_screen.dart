@@ -42,7 +42,7 @@ class _HomeScreenState extends State<HomeScreen>
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        context.read<HabitProvider>().loadTodayEntry();
+        context.read<HabitProvider>().loadCurrentWeekEntries();
       }
     });
   }
@@ -72,6 +72,7 @@ class _HomeScreenState extends State<HomeScreen>
     final habitProvider = context.watch<HabitProvider>();
     final habit = habitProvider.breakfastHabit;
     final now = DateTime.now();
+    final todayStatus = habit.statusForDate(now, today: now);
 
     return Scaffold(
       appBar: AppBar(
@@ -122,8 +123,9 @@ class _HomeScreenState extends State<HomeScreen>
                     const SizedBox(height: AppSpacing.lg),
                     _buildTodayCard(
                       context,
-                      habit,
-                      isLoading: habitProvider.isLoadingTodayEntry,
+                      status: todayStatus,
+                      isLoading:
+                          habitProvider.isLoadingCurrentWeekEntries,
                       isSubmitting: habitProvider.isSubmitting,
                       onComplete: _markBreakfastComplete,
                     ),
@@ -132,7 +134,15 @@ class _HomeScreenState extends State<HomeScreen>
                       _buildTodayEntryCard(context, entry),
                     ],
                     const SizedBox(height: AppSpacing.lg),
-                    _buildWeeklyCard(context, habit, now),
+                    _buildWeeklyCard(
+                      context,
+                      habit,
+                      now,
+                      hasLoadedEntries:
+                          habitProvider.hasLoadedCurrentWeekEntries,
+                      isLoading:
+                          habitProvider.isLoadingCurrentWeekEntries,
+                    ),
                     const SizedBox(height: AppSpacing.lg),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,15 +329,15 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildTodayCard(
-    BuildContext context,
-    Habit habit, {
+    BuildContext context, {
+    required DailyBreakfastStatus status,
     required bool isLoading,
     required bool isSubmitting,
     required VoidCallback onComplete,
   }) {
     final theme = Theme.of(context);
     final isBusy = isLoading || isSubmitting;
-    final isComplete = habit.completedToday;
+    final isComplete = status == DailyBreakfastStatus.completed;
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -337,12 +347,10 @@ class _HomeScreenState extends State<HomeScreen>
           Row(
             children: [
               CircleAvatar(
-                backgroundColor: DesignColors.softGreen,
+                backgroundColor: _statusBackground(status),
                 child: Icon(
-                  isComplete
-                      ? Icons.check_rounded
-                      : Icons.restaurant_outlined,
-                  color: DesignColors.green,
+                  _statusIcon(status),
+                  color: _statusColor(status),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -353,11 +361,9 @@ class _HomeScreenState extends State<HomeScreen>
                     Text("TODAY'S BREAKFAST", style: theme.textTheme.labelLarge),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      isComplete
-                          ? 'Completed - nice work!'
-                          : 'Ready when you are',
+                      _statusMessage(status),
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: DesignColors.mutedInk,
+                        color: _statusColor(status),
                       ),
                     ),
                   ],
@@ -378,9 +384,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   )
                 : Icon(
-                    isComplete
-                        ? Icons.check_rounded
-                        : Icons.restaurant_outlined,
+                    isComplete ? _statusIcon(status) : Icons.restaurant_outlined,
                   ),
             label: Text(
               isLoading
@@ -492,9 +496,39 @@ class _HomeScreenState extends State<HomeScreen>
   Widget _buildWeeklyCard(
     BuildContext context,
     Habit habit,
-    DateTime date,
-  ) {
+    DateTime date, {
+    required bool hasLoadedEntries,
+    required bool isLoading,
+  }) {
     final theme = Theme.of(context);
+    if (!hasLoadedEntries) {
+      return AppCard(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Row(
+          children: [
+            if (isLoading) ...[
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              const SizedBox(width: AppSpacing.md),
+            ],
+            Expanded(
+              child: Text(
+                isLoading
+                    ? "Loading this week's breakfast status..."
+                    : "This week's breakfast status is unavailable.",
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: DesignColors.mutedInk,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     final weekStart = _dateOnly(date).subtract(
       Duration(days: date.weekday - 1),
     );
@@ -536,25 +570,23 @@ class _HomeScreenState extends State<HomeScreen>
           const SizedBox(height: AppSpacing.lg),
           Row(
             children: List.generate(dayNames.length, (index) {
-              final completed = habit.weeklyCompletionDays[index];
+              final dayDate = weekStart.add(Duration(days: index));
+              final status = habit.statusForDate(dayDate, today: date);
+              final completed = status == DailyBreakfastStatus.completed;
               final isToday = _isSameDay(
-                weekStart.add(Duration(days: index)),
+                dayDate,
                 date,
               );
 
               return Expanded(
                 child: Semantics(
-                  label:
-                      '${dayNames[index]}: '
-                      '${completed ? 'breakfast completed' : 'not completed'}',
+                  label: '${dayNames[index]}: ${_statusName(status)}',
                   child: Column(
                     children: [
                       Text(
                         dayNames[index],
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: isToday
-                              ? DesignColors.green
-                              : DesignColors.mutedInk,
+                          color: _statusColor(status),
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
@@ -564,22 +596,20 @@ class _HomeScreenState extends State<HomeScreen>
                         decoration: BoxDecoration(
                           color: completed
                               ? DesignColors.green
-                              : DesignColors.cream,
+                              : _statusBackground(status),
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: completed || !isToday
-                                ? DesignColors.outline
-                                : DesignColors.green,
-                            width: isToday && !completed ? 2 : 1,
+                            color: _statusColor(status),
+                            width: isToday ? 2 : 1,
                           ),
                         ),
-                        child: completed
-                            ? const Icon(
-                                Icons.check_rounded,
-                                size: 18,
-                                color: DesignColors.white,
-                              )
-                            : null,
+                        child: Icon(
+                          _statusIcon(status),
+                          size: 17,
+                          color: completed
+                              ? DesignColors.white
+                              : _statusColor(status),
+                        ),
                       ),
                     ],
                   ),
@@ -587,9 +617,80 @@ class _HomeScreenState extends State<HomeScreen>
               );
             }),
           ),
+          const SizedBox(height: AppSpacing.lg),
+          Wrap(
+            spacing: AppSpacing.lg,
+            runSpacing: AppSpacing.sm,
+            children: DailyBreakfastStatus.values
+                .map((status) => _buildStatusLegendItem(context, status))
+                .toList(growable: false),
+          ),
         ],
       ),
     );
+  }
+
+  Widget _buildStatusLegendItem(
+    BuildContext context,
+    DailyBreakfastStatus status,
+  ) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          _statusIcon(status),
+          size: 18,
+          color: _statusColor(status),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Text(
+          _statusName(status),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: _statusColor(status),
+              ),
+        ),
+      ],
+    );
+  }
+
+  Color _statusColor(DailyBreakfastStatus status) {
+    return switch (status) {
+      DailyBreakfastStatus.completed => DesignColors.green,
+      DailyBreakfastStatus.missed => DesignColors.error,
+      DailyBreakfastStatus.pending => DesignColors.mutedInk,
+    };
+  }
+
+  Color _statusBackground(DailyBreakfastStatus status) {
+    return switch (status) {
+      DailyBreakfastStatus.completed => DesignColors.softGreen,
+      DailyBreakfastStatus.missed => const Color(0xFFFCE8E6),
+      DailyBreakfastStatus.pending => DesignColors.cream,
+    };
+  }
+
+  IconData _statusIcon(DailyBreakfastStatus status) {
+    return switch (status) {
+      DailyBreakfastStatus.completed => Icons.check_rounded,
+      DailyBreakfastStatus.missed => Icons.close_rounded,
+      DailyBreakfastStatus.pending => Icons.schedule_outlined,
+    };
+  }
+
+  String _statusName(DailyBreakfastStatus status) {
+    return switch (status) {
+      DailyBreakfastStatus.completed => 'Completed',
+      DailyBreakfastStatus.missed => 'Missed',
+      DailyBreakfastStatus.pending => 'Pending',
+    };
+  }
+
+  String _statusMessage(DailyBreakfastStatus status) {
+    return switch (status) {
+      DailyBreakfastStatus.completed => 'Completed - nice work!',
+      DailyBreakfastStatus.missed => 'Missed - today is a fresh start.',
+      DailyBreakfastStatus.pending => 'Pending - enjoy breakfast when ready.',
+    };
   }
 
   Widget _buildStatCard(
@@ -654,7 +755,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   DateTime _dateOnly(DateTime date) =>
-      DateTime(date.year, date.month, date.day);
+      DateTime.utc(date.year, date.month, date.day);
 
   bool _isSameDay(DateTime first, DateTime second) =>
       first.year == second.year &&

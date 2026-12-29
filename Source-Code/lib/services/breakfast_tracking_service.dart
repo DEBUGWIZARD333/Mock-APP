@@ -19,16 +19,27 @@ class BreakfastTrackingService {
   FirebaseFirestore get _database =>
       _firestore ?? FirebaseFirestore.instance;
 
-  Future<BreakfastEntry?> getTodayEntry() async {
+  Future<List<BreakfastEntry>> getCurrentWeekEntries() async {
     final user = _requireCurrentUser();
-    final date = _dateOnly(DateTime.now());
-    final reference = _entryDocument(user.uid, _dateKey(date));
+    final today = _dateOnly(DateTime.now());
+    final weekStart = today.subtract(Duration(days: today.weekday - 1));
+    final entries = _database
+        .collection('users')
+        .doc(user.uid)
+        .collection('breakfastEntries')
+        .where('date', isGreaterThanOrEqualTo: _dateKey(weekStart))
+        .where('date', isLessThanOrEqualTo: _dateKey(today));
 
     try {
-      final snapshot = await reference.get();
-      return snapshot.exists
-          ? _entryFromSnapshot(snapshot, expectedUserId: user.uid)
-          : null;
+      final snapshot = await entries.get();
+      return snapshot.docs
+          .map(
+            (document) => _entryFromSnapshot(
+              document,
+              expectedUserId: user.uid,
+            ),
+          )
+          .toList(growable: false);
     } on FirebaseException catch (error) {
       throw BreakfastTrackingException(_messageFor(error.code));
     }

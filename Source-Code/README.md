@@ -69,7 +69,8 @@ The dashboard loads the greeting name from the signed-in user's Firestore profil
 Breakfast entries are stored at
 `users/{uid}/breakfastEntries/{YYYY-MM-DD}` with `userId`, `date`, and a server-generated
 `completedAt` timestamp. A Firestore transaction and deterministic daily document ID
-prevent duplicate entries, and Home reloads and displays today's saved entry. Add a
+prevent duplicate entries, and Home reloads the current week's records and displays
+today's saved entry. Add a
 nested rule like this so owners can read/create entries but cannot overwrite or remove
 a daily completion:
 
@@ -88,10 +89,11 @@ match /users/{uid}/breakfastEntries/{entryDate} {
 
 After a successful completion, the dashboard animates a motivational confirmation,
 updates its current statistics, and lets the user open today's entry to view its date
-and completion time.
+and completion time. Each day is marked Completed when an entry exists, Missed when
+the local date has passed without an entry, or Pending for today and future dates.
 
-Current streak and weekly/longest-streak rollups use completion dates loaded during the
-app session; only today's entry is reloaded from Firestore. Full historical rollup
+Weekly statuses and completion totals are hydrated from Firestore. Current and longest
+streak calculations use the dates loaded for the current week; full historical streak
 hydration is not implemented yet.
 
 ## Checks

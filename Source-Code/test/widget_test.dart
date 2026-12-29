@@ -1,5 +1,6 @@
 import 'package:breakfast_habit_streak/app.dart';
 import 'package:breakfast_habit_streak/models/breakfast_entry.dart';
+import 'package:breakfast_habit_streak/models/habit.dart';
 import 'package:breakfast_habit_streak/models/onboarding_preferences.dart';
 import 'package:breakfast_habit_streak/providers/habit_provider.dart';
 import 'package:breakfast_habit_streak/screens/home_screen.dart';
@@ -11,6 +12,35 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 void main() {
+  test('classifies daily status from local date and completion records', () {
+    final today = DateTime(2026, 12, 29);
+    final habit = Habit(
+      name: 'Eat breakfast',
+      currentStreak: 1,
+      completedToday: true,
+      completedDates: [DateTime.utc(2026, 12, 29)],
+    );
+
+    expect(
+      habit.statusForDate(today, today: today),
+      DailyBreakfastStatus.completed,
+    );
+    expect(
+      habit.statusForDate(
+        DateTime(2026, 12, 28),
+        today: today,
+      ),
+      DailyBreakfastStatus.missed,
+    );
+    expect(
+      habit.statusForDate(
+        DateTime(2026, 12, 30),
+        today: today,
+      ),
+      DailyBreakfastStatus.pending,
+    );
+  });
+
   test('serializes optional onboarding preferences for Firestore', () {
     const preferences = OnboardingPreferences(
       name: 'Sam Lee',
@@ -73,11 +103,17 @@ void main() {
     );
     expect(authService.lastOnboardingPreferences?.weeklyBreakfastGoal, isNull);
     expect(find.text('0 days in a row'), findsOneWidget);
-    expect(find.text('Ready when you are'), findsOneWidget);
+    expect(
+      find.text('Pending - enjoy breakfast when ready.'),
+      findsOneWidget,
+    );
     expect(find.text('0 of 7'), findsOneWidget);
     expect(find.text('Longest streak'), findsOneWidget);
     expect(find.text('Completion rate'), findsOneWidget);
     expect(find.text('0%'), findsOneWidget);
+    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Missed'), findsOneWidget);
+    expect(find.text('Pending'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     await tester.tap(find.text('Mark breakfast complete'));
     await tester.pumpAndSettle();
@@ -412,7 +448,8 @@ class _FakeBreakfastTrackingService extends BreakfastTrackingService {
   int createCount = 0;
 
   @override
-  Future<BreakfastEntry?> getTodayEntry() async => todayEntry;
+  Future<List<BreakfastEntry>> getCurrentWeekEntries() async =>
+      todayEntry == null ? [] : [todayEntry!];
 
   @override
   Future<BreakfastTrackingResult> markCompletedToday() async {

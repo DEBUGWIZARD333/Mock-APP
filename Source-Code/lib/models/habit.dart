@@ -1,3 +1,9 @@
+enum DailyBreakfastStatus {
+  completed,
+  missed,
+  pending,
+}
+
 class Habit {
   const Habit({
     required this.name,
@@ -5,6 +11,7 @@ class Habit {
     required this.completedToday,
     this.longestStreak = 0,
     this.weeklyCompletionDays = const [],
+    this.completedDates = const [],
   });
 
   final String name;
@@ -12,6 +19,25 @@ class Habit {
   final bool completedToday;
   final int longestStreak;
   final List<bool> weeklyCompletionDays;
+  final List<DateTime> completedDates;
+
+  DailyBreakfastStatus statusForDate(
+    DateTime date, {
+    DateTime? today,
+  }) {
+    final target = _dateOnly(date);
+    final localToday = _dateOnly(today ?? DateTime.now());
+
+    if (completedDates.any(
+      (completedDate) => _dateOnly(completedDate) == target,
+    )) {
+      return DailyBreakfastStatus.completed;
+    }
+    if (target.isBefore(localToday)) {
+      return DailyBreakfastStatus.missed;
+    }
+    return DailyBreakfastStatus.pending;
+  }
 
   int get weeklyCompletionCount =>
       weeklyCompletionDays.where((completed) => completed).length;
@@ -19,4 +45,7 @@ class Habit {
   double get weeklyCompletionRate => weeklyCompletionDays.isEmpty
       ? 0.0
       : weeklyCompletionCount / weeklyCompletionDays.length;
+
+  DateTime _dateOnly(DateTime date) =>
+      DateTime.utc(date.year, date.month, date.day);
 }
