@@ -1,47 +1,27 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../models/journal_entry.dart';
+import '../services/local_data_store.dart';
 import '../utilities/calendar_date.dart';
-import 'firebase_service.dart';
 
 class JournalService {
-  JournalService({
-    FirebaseAuth? firebaseAuth,
-    FirebaseFirestore? firestore,
-    FirebaseStorage? storage,
-  }) : _firebaseAuth = firebaseAuth,
-       _firestore = firestore,
-       _storage = storage;
-
-  final FirebaseAuth? _firebaseAuth;
-  final FirebaseFirestore? _firestore;
-  final FirebaseStorage? _storage;
-
-  FirebaseAuth get _auth => _firebaseAuth ?? FirebaseAuth.instance;
-  FirebaseFirestore get _database => _firestore ?? FirebaseFirestore.instance;
-  FirebaseStorage get _bucket => _storage ?? FirebaseStorage.instance;
+  static const _entriesKey = 'journalEntries';
 
   Future<List<JournalEntry>> getEntries({DateTime? date}) async {
-    final user = _requireCurrentUser();
-
-    try {
-      Query<Map<String, dynamic>> query = _collection(user.uid);
-      if (date != null) {
-        query = query.where('date', isEqualTo: CalendarDate.key(date));
-      }
-      final snapshot = await query.orderBy('date', descending: true).get();
-      return snapshot.docs
-          .map((document) => _fromData(document.id, document.data(), user.uid))
-          .toList(growable: false);
-    } on FirebaseException catch (error) {
-      throw JournalServiceException(_messageFor(error.code));
-    }
+    final entries = await _readEntries();
+    final selectedDate = date == null ? null : CalendarDate.fromDateTime(date);
+    return entries
+        .where(
+          (entry) =>
+              selectedDate == null ||
+              CalendarDate.fromDateTime(entry.date) == selectedDate,
+        )
+        .toList()
+      ..sort((left, right) => right.date.compareTo(left.date));
   }
 
   Future<JournalEntry> saveEntry({
@@ -52,7 +32,6 @@ class JournalService {
     XFile? photo,
     bool removePhoto = false,
   }) async {
-    final user = _requireCurrentUser();
     final cleanName = name.trim();
     final cleanDescription = description.trim();
     if (cleanName.isEmpty || cleanName.length > 100) {
@@ -65,22 +44,27 @@ class JournalService {
         'Keep the description to 2,000 characters or fewer.',
       );
     }
-    if (existing != null && existing.userId != user.uid) {
+
+    final entries = await _readEntries();
+    if (existing != null && !entries.any((entry) => entry.id == existing.id)) {
       throw const JournalServiceException(
-        'You can only edit your own journal entries.',
+        'This journal entry is no longer available on this device.',
       );
     }
-    final existingImagePath = existing?.imagePath;
-    if (existingImagePath != null &&
-        !_isOwnedJournalImagePath(existingImagePath, user.uid)) {
+    final oldImagePath = existing?.imagePath;
+    if (oldImagePath != null && !await _isOwnedImagePath(oldImagePath)) {
       throw const JournalServiceException(
-        'This journal entry references a photo outside your account.',
+        'This journal entry references a photo outside app storage.',
       );
     }
+
+    var imagePath = removePhoto ? null : oldImagePath;
+    String? newImagePath;
     if (photo != null) {
+      final file = File(photo.path);
       late final int fileLength;
       try {
-        fileLength = await File(photo.path).length();
+        fileLength = await file.length();
       } on FileSystemException {
         throw const JournalServiceException(
           'The selected journal photo could not be read.',
@@ -91,177 +75,192 @@ class JournalService {
           'Choose a photo smaller than 5 MB.',
         );
       }
+      final directory = await _imageDirectory();
+      final extension = _fileExtension(photo.name);
+      newImagePath =
+          '${directory.path}${Platform.pathSeparator}'
+          '${DateTime.now().microsecondsSinceEpoch}.$extension';
+      try {
+        await file.copy(newImagePath);
+      } on FileSystemException {
+        throw const JournalServiceException(
+          'The selected journal photo could not be copied into app storage.',
+        );
+      }
+      imagePath = newImagePath;
     }
 
-    final reference = existing == null
-        ? _collection(user.uid).doc()
-        : _collection(user.uid).doc(existing.id);
-    String? imagePath = removePhoto ? null : existing?.imagePath;
-    String? newlyUploadedPath;
-    var entrySaved = false;
+    final now = DateTime.now();
+    final saved = JournalEntry(
+      id: existing?.id ?? now.microsecondsSinceEpoch.toString(),
+      userId: 'local',
+      date: CalendarDate.fromDateTime(date),
+      name: cleanName,
+      description: cleanDescription,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      imagePath: imagePath,
+    );
+    entries.removeWhere((entry) => entry.id == saved.id);
+    entries.add(saved);
 
     try {
-      if (photo != null) {
-        final extension = _fileExtension(photo.name);
-        imagePath =
-            'users/${user.uid}/journalImages/${reference.id}-${DateTime.now().microsecondsSinceEpoch}.$extension';
-        final imageReference = _bucket.ref(imagePath);
-        await imageReference.putFile(
-          File(photo.path),
-          SettableMetadata(contentType: _contentType(extension)),
-        );
-        newlyUploadedPath = imagePath;
+      await LocalDataStore.writeList(
+        _entriesKey,
+        entries.map(_toMap).toList(growable: false),
+      );
+    } on StateError {
+      if (newImagePath != null) {
+        await _deleteImage(newImagePath);
       }
-
-      await reference.set({
-        'userId': user.uid,
-        'date': CalendarDate.key(date),
-        'name': cleanName,
-        'description': cleanDescription,
-        'imagePath': imagePath,
-        if (existing == null) 'createdAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-      entrySaved = true;
-
-      final snapshot = await reference.get();
-      final savedData = snapshot.data();
-      if (savedData == null) {
-        throw const JournalServiceException(
-          'The journal entry was saved but could not be reloaded.',
-        );
-      }
-      final saved = _fromData(reference.id, savedData, user.uid);
-      final oldPath = existing?.imagePath;
-      if ((newlyUploadedPath != null || removePhoto) &&
-          oldPath != null &&
-          oldPath.isNotEmpty &&
-          oldPath != newlyUploadedPath) {
-        await _bucket.ref(oldPath).delete();
-      }
-      return saved;
-    } on FirebaseException catch (error) {
-      if (newlyUploadedPath != null && !entrySaved) {
-        try {
-          await _bucket.ref(newlyUploadedPath).delete();
-        } on FirebaseException catch (cleanupError) {
-          throw JournalServiceException(
-            '${_messageFor(error.code)} The new photo could not be cleaned up '
-            '(${cleanupError.code}).',
-          );
-        }
-      }
-      if (entrySaved) {
-        throw JournalServiceException(
-          'Your journal entry was saved, but its final confirmation failed '
-          '(${error.code}). Refresh the journal to verify it.',
-        );
-      }
-      throw JournalServiceException(_messageFor(error.code));
+      throw const JournalServiceException(
+        'Your journal entry could not be saved on this device.',
+      );
     }
+
+    if (oldImagePath != null &&
+        oldImagePath != imagePath &&
+        await _isOwnedImagePath(oldImagePath)) {
+      await _deleteImage(oldImagePath);
+    }
+    return saved;
   }
 
   Future<void> deleteEntry(JournalEntry entry) async {
-    final user = _requireCurrentUser();
-    if (entry.userId != user.uid) {
+    final entries = await _readEntries();
+    JournalEntry? existing;
+    for (final item in entries) {
+      if (item.id == entry.id) {
+        existing = item;
+        break;
+      }
+    }
+    if (existing == null) {
       throw const JournalServiceException(
-        'You can only delete your own journal entries.',
+        'This journal entry is no longer available on this device.',
       );
     }
-    final imagePath = entry.imagePath;
-    if (imagePath != null && !_isOwnedJournalImagePath(imagePath, user.uid)) {
+    final imagePath = existing.imagePath;
+    if (imagePath != null && !await _isOwnedImagePath(imagePath)) {
       throw const JournalServiceException(
-        'This journal entry references a photo outside your account.',
+        'This journal entry references a photo outside app storage.',
       );
     }
 
+    entries.removeWhere((item) => item.id == entry.id);
     try {
-      await _collection(user.uid).doc(entry.id).delete();
-      if (imagePath != null && imagePath.isNotEmpty) {
-        await _bucket.ref(imagePath).delete();
-      }
-    } on FirebaseException catch (error) {
-      throw JournalServiceException(_messageFor(error.code));
+      await LocalDataStore.writeList(
+        _entriesKey,
+        entries.map(_toMap).toList(growable: false),
+      );
+    } on StateError {
+      throw const JournalServiceException(
+        'Your journal entry could not be deleted from this device.',
+      );
+    }
+    if (imagePath != null) {
+      await _deleteImage(imagePath);
     }
   }
 
   Future<Uint8List> loadPhoto(String path) async {
-    final user = _requireCurrentUser();
-    if (!_isOwnedJournalImagePath(path, user.uid)) {
+    if (!await _isOwnedImagePath(path)) {
       throw const JournalServiceException(
-        'You can only view photos from your own journal.',
+        'You can only view photos stored by this app.',
       );
     }
     try {
-      final bytes = await _bucket.ref(path).getData(5 * 1024 * 1024);
-      if (bytes == null) {
-        throw const JournalServiceException(
-          'The journal photo could not be loaded.',
-        );
-      }
-      return bytes;
-    } on FirebaseException catch (error) {
-      throw JournalServiceException(_messageFor(error.code));
-    }
-  }
-
-  bool _isOwnedJournalImagePath(String path, String uid) {
-    final prefix = 'users/$uid/journalImages/';
-    return path.startsWith(prefix) &&
-        path.substring(prefix.length).isNotEmpty &&
-        !path.substring(prefix.length).contains('/');
-  }
-
-  JournalEntry _fromData(
-    String id,
-    Map<String, dynamic> data,
-    String expectedUserId,
-  ) {
-    final userId = data['userId'];
-    final dateKey = data['date'];
-    final name = data['name'];
-    final description = data['description'];
-    final date = dateKey is String ? CalendarDate.parseKey(dateKey) : null;
-    final imagePath = data['imagePath'];
-    if (userId != expectedUserId ||
-        date == null ||
-        name is! String ||
-        description is! String ||
-        (imagePath is String &&
-            !_isOwnedJournalImagePath(imagePath, expectedUserId))) {
+      return await File(path).readAsBytes();
+    } on FileSystemException {
       throw const JournalServiceException(
-        'A saved journal entry has an invalid format.',
+        'The journal photo could not be loaded from this device.',
       );
     }
+  }
 
-    DateTime? timestamp(Object? value) =>
-        value is Timestamp ? value.toDate() : null;
+  Future<List<JournalEntry>> _readEntries() async {
+    try {
+      return (await LocalDataStore.readList(_entriesKey))
+          .map(_fromMap)
+          .toList(growable: true);
+    } on FormatException {
+      throw const JournalServiceException(
+        'Saved journal data is damaged and could not be read.',
+      );
+    }
+  }
+
+  Map<String, dynamic> _toMap(JournalEntry entry) => {
+    'id': entry.id,
+    'userId': entry.userId,
+    'date': CalendarDate.key(entry.date),
+    'name': entry.name,
+    'description': entry.description,
+    'createdAt': entry.createdAt?.toIso8601String(),
+    'updatedAt': entry.updatedAt?.toIso8601String(),
+    'imagePath': entry.imagePath,
+  };
+
+  JournalEntry _fromMap(Map<String, dynamic> data) {
+    final id = data['id'];
+    final date = data['date'];
+    final name = data['name'];
+    final description = data['description'];
+    final createdAt = data['createdAt'];
+    final updatedAt = data['updatedAt'];
+    final imagePath = data['imagePath'];
+    final parsedDate = date is String ? CalendarDate.parseKey(date) : null;
+    if (id is! String ||
+        parsedDate == null ||
+        name is! String ||
+        description is! String ||
+        (imagePath != null && imagePath is! String)) {
+      throw const FormatException('Invalid saved journal entry.');
+    }
     return JournalEntry(
       id: id,
-      userId: userId as String,
-      date: date,
+      userId: 'local',
+      date: parsedDate,
       name: name,
       description: description,
-      createdAt: timestamp(data['createdAt']),
-      updatedAt: timestamp(data['updatedAt']),
+      createdAt: createdAt is String ? DateTime.tryParse(createdAt) : null,
+      updatedAt: updatedAt is String ? DateTime.tryParse(updatedAt) : null,
       imagePath: imagePath is String ? imagePath : null,
     );
   }
 
-  CollectionReference<Map<String, dynamic>> _collection(String uid) =>
-      _database.collection('users').doc(uid).collection('journalEntries');
+  Future<Directory> _imageDirectory() async {
+    final documents = await getApplicationDocumentsDirectory();
+    final directory = Directory(
+      '${documents.path}${Platform.pathSeparator}'
+      'breakfast_habit_streak${Platform.pathSeparator}journal',
+    );
+    if (!await directory.exists()) {
+      await directory.create(recursive: true);
+    }
+    return directory;
+  }
 
-  User _requireCurrentUser() {
-    if (!FirebaseService.isInitialized) {
-      throw const JournalServiceException(
-        'Firebase is not configured. Configure Firebase to use your journal.',
-      );
+  Future<bool> _isOwnedImagePath(String path) async {
+    final directory = await _imageDirectory();
+    final prefix = '${directory.absolute.path}${Platform.pathSeparator}';
+    return File(path).absolute.path.startsWith(prefix);
+  }
+
+  Future<void> _deleteImage(String path) async {
+    if (await _isOwnedImagePath(path)) {
+      final file = File(path);
+      if (!await file.exists()) {
+        return;
+      }
+      try {
+        await file.delete();
+      } on FileSystemException {
+        throw const JournalServiceException(
+          'The journal text was saved, but its photo could not be deleted.',
+        );
+      }
     }
-    final user = _auth.currentUser;
-    if (user == null) {
-      throw const JournalServiceException('Sign in to use your journal.');
-    }
-    return user;
   }
 
   String _fileExtension(String name) {
@@ -270,19 +269,6 @@ class JournalService {
         ? extension
         : 'jpg';
   }
-
-  String _contentType(String extension) => switch (extension) {
-    'png' => 'image/png',
-    'webp' => 'image/webp',
-    _ => 'image/jpeg',
-  };
-
-  String _messageFor(String code) => switch (code) {
-    'permission-denied' => 'Firebase rules prevented this journal operation.',
-    'unavailable' || 'network-request-failed' =>
-      'Your journal needs a network connection. Try again when online.',
-    _ => 'We could not update your journal. Please try again.',
-  };
 }
 
 class JournalServiceException implements Exception {

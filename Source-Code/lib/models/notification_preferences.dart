@@ -21,13 +21,13 @@ class NotificationPreferences {
     return '$hour:$minute';
   }
 
-  Map<String, Object> toFirestore() => {
+  Map<String, Object> toJson() => {
     'enabled': enabled,
     'reminderMinutesSinceMidnight': reminderMinutesSinceMidnight,
     'weekdays': weekdays,
   };
 
-  factory NotificationPreferences.fromFirestore(Map<String, dynamic>? data) {
+  factory NotificationPreferences.fromJson(Map<String, dynamic>? data) {
     final minutes = data?['reminderMinutesSinceMidnight'];
     final weekdays = data?['weekdays'];
     return NotificationPreferences(

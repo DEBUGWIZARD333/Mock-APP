@@ -6,16 +6,16 @@ import '../models/breakfast_entry.dart';
 import '../models/achievement.dart';
 import '../models/habit.dart';
 import '../providers/habit_provider.dart';
-import '../services/auth_service.dart';
+import '../services/profile_service.dart';
 import '../utilities/daily_status_presentation.dart';
 import '../utilities/design_tokens.dart';
 import '../widgets/app_card.dart';
 import '../widgets/status_message.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({this.authService, super.key});
+  const HomeScreen({this.profileService, super.key});
 
-  final AuthService? authService;
+  final ProfileService? profileService;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -23,17 +23,20 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
-  late final Future<String?> _nameFuture;
+  late Future<String?> _nameFuture;
+  late int _profileDataGeneration;
   late final AnimationController _celebrationController;
   late final Animation<double> _celebrationScale;
   bool _showCelebration = false;
 
-  AuthService get _authService => widget.authService ?? AuthService();
+  ProfileService get _profileService =>
+      widget.profileService ?? ProfileService();
 
   @override
   void initState() {
     super.initState();
-    _nameFuture = _authService.loadCurrentUserName();
+    _profileDataGeneration = context.read<HabitProvider>().localDataGeneration;
+    _nameFuture = _loadProfileName();
     _celebrationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 650),
@@ -72,6 +75,10 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   Widget build(BuildContext context) {
     final habitProvider = context.watch<HabitProvider>();
+    if (_profileDataGeneration != habitProvider.localDataGeneration) {
+      _profileDataGeneration = habitProvider.localDataGeneration;
+      _nameFuture = _loadProfileName();
+    }
     final habit = habitProvider.breakfastHabit;
     final now = DateTime.now();
     final todayStatus = habit.statusForDate(now, today: now);
@@ -183,6 +190,9 @@ class _HomeScreenState extends State<HomeScreen>
       ),
     );
   }
+
+  Future<String?> _loadProfileName() =>
+      _profileService.loadProfile().then((profile) => profile.name);
 
   Widget _buildCelebrationCard(BuildContext context, Habit habit) {
     final theme = Theme.of(context);

@@ -1,59 +1,30 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 
 import '../models/achievement.dart';
 import '../models/notification_history_record.dart';
 import '../models/notification_preferences.dart';
-import 'firebase_service.dart';
+import 'local_data_store.dart';
 import 'local_notification_service.dart';
 
 class NotificationSettingsService {
-  NotificationSettingsService({
-    FirebaseAuth? firebaseAuth,
-    FirebaseFirestore? firestore,
-    LocalNotificationService? localNotifications,
-  }) : _firebaseAuth = firebaseAuth,
-       _firestore = firestore,
-       _localNotifications =
-           localNotifications ?? LocalNotificationService.instance;
+  NotificationSettingsService({LocalNotificationService? localNotifications})
+    : _localNotifications =
+          localNotifications ?? LocalNotificationService.instance;
 
-  final FirebaseAuth? _firebaseAuth;
-  final FirebaseFirestore? _firestore;
+  static const _preferencesKey = 'notificationPreferences';
+  static const _historyKey = 'notificationHistory';
+
   final LocalNotificationService _localNotifications;
 
-  FirebaseAuth get _auth => _firebaseAuth ?? FirebaseAuth.instance;
-  FirebaseFirestore get _database => _firestore ?? FirebaseFirestore.instance;
-
   Future<NotificationPreferences> loadPreferences() async {
-    final user = _requireCurrentUser();
     try {
-      final snapshot = await _userDocument(user.uid).get();
-      final data = snapshot.data();
-      final stored = data?['notificationPreferences'];
-      if (stored is Map<String, dynamic>) {
-        return NotificationPreferences.fromFirestore(stored);
-      }
-
-      final legacyTime = data?['preferredBreakfastReminderTime'];
-      if (legacyTime is String) {
-        final parts = legacyTime.split(':');
-        final hour = parts.length == 2 ? int.tryParse(parts[0]) : null;
-        final minute = parts.length == 2 ? int.tryParse(parts[1]) : null;
-        if (hour != null &&
-            minute != null &&
-            hour >= 0 &&
-            hour < 24 &&
-            minute >= 0 &&
-            minute < 60) {
-          return NotificationPreferences(
-            reminderMinutesSinceMidnight: hour * 60 + minute,
-          );
-        }
-      }
-      return const NotificationPreferences();
-    } on FirebaseException catch (error) {
-      throw NotificationSettingsException(_messageFor(error.code));
+      return NotificationPreferences.fromJson(
+        await LocalDataStore.readMap(_preferencesKey),
+      );
+    } on FormatException {
+      throw const NotificationSettingsException(
+        'Saved reminder settings are damaged and could not be read.',
+      );
     }
   }
 
@@ -61,7 +32,6 @@ class NotificationSettingsService {
     NotificationPreferences preferences, {
     required NotificationPreferences previous,
   }) async {
-    final user = _requireCurrentUser();
     if (preferences.reminderMinutesSinceMidnight < 0 ||
         preferences.reminderMinutesSinceMidnight >= 1440 ||
         preferences.weekdays.any((day) => day < 1 || day > 7) ||
@@ -82,30 +52,30 @@ class NotificationSettingsService {
         throw NotificationSettingsException(
           'Notification permission could not be requested: ${error.message}',
         );
+      } on MissingPluginException catch (error) {
+        throw NotificationSettingsException(
+          'Notifications are unavailable: ${error.message}',
+        );
       }
     }
 
     try {
       await _localNotifications.applyPreferences(preferences);
-      await _userDocument(user.uid).set({
-        'notificationPreferences': preferences.toFirestore(),
-        'preferredBreakfastReminderTime': preferences.enabled
-            ? preferences.reminderTime
-            : null,
-      }, SetOptions(merge: true));
-    } on FirebaseException catch (error) {
-      try {
-        await _localNotifications.applyPreferences(previous);
-      } on PlatformException catch (rollbackError) {
-        throw NotificationSettingsException(
-          '${_messageFor(error.code)} Local reminder rollback also failed: '
-          '${rollbackError.message}',
-        );
-      }
-      throw NotificationSettingsException(_messageFor(error.code));
+      await LocalDataStore.writeMap(_preferencesKey, preferences.toJson());
     } on PlatformException catch (error) {
+      await _restorePreferences(previous);
       throw NotificationSettingsException(
         'Could not schedule the reminder: ${error.message}',
+      );
+    } on MissingPluginException catch (error) {
+      await _restorePreferences(previous);
+      throw NotificationSettingsException(
+        'Notifications are unavailable: ${error.message}',
+      );
+    } on StateError {
+      await _restorePreferences(previous);
+      throw const NotificationSettingsException(
+        'Reminder settings could not be saved on this device.',
       );
     }
 
@@ -124,7 +94,6 @@ class NotificationSettingsService {
   }
 
   Future<void> recordAchievement(Achievement achievement) async {
-    _requireCurrentUser();
     final created = await _recordOnce(
       'achievement-${achievement.days}',
       type: 'achievement',
@@ -142,57 +111,34 @@ class NotificationSettingsService {
     if (limit < 1 || limit > 100) {
       throw ArgumentError.value(limit, 'limit', 'Must be from 1 to 100.');
     }
-    final user = _requireCurrentUser();
-    try {
-      final snapshot = await _historyCollection(user.uid)
-          .orderBy('createdAt', descending: true)
-          .limit(limit)
-          .get();
-      return snapshot.docs
-          .map((document) {
-            final data = document.data();
-            if (data['type'] is! String ||
-                data['title'] is! String ||
-                data['body'] is! String) {
-              throw const NotificationSettingsException(
-                'A notification history record has an invalid format.',
-              );
-            }
-            final createdAt = data['createdAt'];
-            return NotificationHistoryRecord(
-              id: document.id,
-              type: data['type'] as String,
-              title: data['title'] as String,
-              body: data['body'] as String,
-              createdAt: createdAt is Timestamp ? createdAt.toDate() : null,
-            );
-          })
-          .toList(growable: false);
-    } on FirebaseException catch (error) {
-      throw NotificationSettingsException(_messageFor(error.code));
-    }
+    final records = await _readHistory()
+      ..sort((left, right) {
+        final leftDate =
+            left.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final rightDate =
+            right.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return rightDate.compareTo(leftDate);
+      });
+    return records.take(limit).toList(growable: false);
   }
 
   Future<void> clearHistory() async {
-    final user = _requireCurrentUser();
+    await LocalDataStore.remove(_historyKey);
+  }
+
+  Future<void> _restorePreferences(NotificationPreferences preferences) async {
     try {
-      final collection = _historyCollection(user.uid);
-      while (true) {
-        final snapshot = await collection.limit(400).get();
-        if (snapshot.docs.isEmpty) {
-          return;
-        }
-        final batch = _database.batch();
-        for (final document in snapshot.docs) {
-          batch.delete(document.reference);
-        }
-        await batch.commit();
-        if (snapshot.docs.length < 400) {
-          return;
-        }
-      }
-    } on FirebaseException catch (error) {
-      throw NotificationSettingsException(_messageFor(error.code));
+      await _localNotifications.applyPreferences(preferences);
+    } on PlatformException catch (error) {
+      throw NotificationSettingsException(
+        'Reminder scheduling failed and could not be rolled back: '
+        '${error.message}',
+      );
+    } on MissingPluginException catch (error) {
+      throw NotificationSettingsException(
+        'Reminder scheduling failed and its rollback is unavailable: '
+        '${error.message}',
+      );
     }
   }
 
@@ -202,46 +148,79 @@ class NotificationSettingsService {
     required String title,
     required String body,
   }) async {
-    final uid = _requireCurrentUser().uid;
-    final reference = _historyCollection(uid).doc(id);
+    final records = await _readHistory();
+    if (records.any((record) => record.id == id)) {
+      return false;
+    }
+    records.add(
+      NotificationHistoryRecord(
+        id: id,
+        type: type,
+        title: title,
+        body: body,
+        createdAt: DateTime.now(),
+      ),
+    );
+    await _writeHistory(records);
+    return true;
+  }
+
+  Future<List<NotificationHistoryRecord>> _readHistory() async {
     try {
-      return _database.runTransaction((transaction) async {
-        final existing = await transaction.get(reference);
-        if (existing.exists) {
-          return false;
-        }
-        transaction.set(reference, {
-          'type': type,
-          'title': title,
-          'body': body,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-        return true;
-      });
-    } on FirebaseException catch (error) {
-      throw NotificationSettingsException(_messageFor(error.code));
+      return (await LocalDataStore.readList(_historyKey))
+          .map((data) {
+            final id = data['id'];
+            final type = data['type'];
+            final title = data['title'];
+            final body = data['body'];
+            final createdAt = data['createdAt'];
+            if (id is! String ||
+                type is! String ||
+                title is! String ||
+                body is! String) {
+              throw const FormatException(
+                'Invalid saved notification history entry.',
+              );
+            }
+            return NotificationHistoryRecord(
+              id: id,
+              type: type,
+              title: title,
+              body: body,
+              createdAt: createdAt is String
+                  ? DateTime.tryParse(createdAt)
+                  : null,
+            );
+          })
+          .toList(growable: true);
+    } on FormatException {
+      throw const NotificationSettingsException(
+        'Saved notification history is damaged and could not be read.',
+      );
     }
   }
 
-  DocumentReference<Map<String, dynamic>> _userDocument(String uid) =>
-      _database.collection('users').doc(uid);
-
-  CollectionReference<Map<String, dynamic>> _historyCollection(String uid) =>
-      _userDocument(uid).collection('notificationHistory');
-
-  User _requireCurrentUser() {
-    if (!FirebaseService.isInitialized) {
+  Future<void> _writeHistory(List<NotificationHistoryRecord> records) async {
+    try {
+      await LocalDataStore.writeList(
+        _historyKey,
+        records
+            .map(
+              (record) => {
+                'id': record.id,
+                'type': record.type,
+                'title': record.title,
+                'body': record.body,
+                'createdAt': record.createdAt?.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+      );
+    } on StateError {
       throw const NotificationSettingsException(
-        'Firebase is not configured. Configure Firebase to manage notifications.',
+        'Notification history could not be saved on this device.',
       );
     }
-    final user = _auth.currentUser;
-    if (user == null) {
-      throw const NotificationSettingsException(
-        'Sign in to manage notification preferences.',
-      );
-    }
-    return user;
   }
 
   String _weekdayName(int weekday) => const [
@@ -253,14 +232,6 @@ class NotificationSettingsService {
     'Saturday',
     'Sunday',
   ][weekday - 1];
-
-  String _messageFor(String code) => switch (code) {
-    'permission-denied' =>
-      'Firebase rules prevented this notification operation.',
-    'unavailable' || 'network-request-failed' =>
-      'This operation needs a network connection. Try again when online.',
-    _ => 'We could not update notification settings. Please try again.',
-  };
 }
 
 class NotificationSettingsException implements Exception {

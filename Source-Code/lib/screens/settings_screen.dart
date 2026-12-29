@@ -1,27 +1,17 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/notification_preferences.dart';
 import '../providers/app_theme_controller.dart';
-import '../providers/habit_provider.dart';
-import '../services/auth_service.dart';
-import '../services/local_notification_service.dart';
 import '../services/notification_settings_service.dart';
 import '../utilities/design_tokens.dart';
 import '../widgets/app_card.dart';
 import '../widgets/status_message.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({
-    this.authService,
-    this.notificationSettingsService,
-    super.key,
-  });
+  const SettingsScreen({this.notificationSettingsService, super.key});
 
-  final AuthService? authService;
   final NotificationSettingsService? notificationSettingsService;
 
   @override
@@ -31,7 +21,6 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   late final NotificationSettingsService _notificationService =
       widget.notificationSettingsService ?? NotificationSettingsService();
-  AuthService get _authService => widget.authService ?? AuthService();
 
   NotificationPreferences? _preferences;
   bool _isLoading = true;
@@ -112,47 +101,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           weekdays: preferences.weekdays,
         ),
       );
-    }
-  }
-
-  Future<void> _signOut() async {
-    setState(() {
-      _isSaving = true;
-      _errorMessage = null;
-    });
-    try {
-      await LocalNotificationService.instance.cancelReminders();
-      await _authService.signOut();
-      if (mounted) {
-        context.read<HabitProvider>().clearUserData();
-        context.go('/login');
-      }
-    } on FirebaseNotConfiguredException {
-      if (mounted) {
-        setState(
-          () => _errorMessage =
-              'Firebase is not configured, so you could not be signed out.',
-        );
-      }
-    } on FirebaseAuthException catch (error) {
-      if (mounted) {
-        setState(
-          () => _errorMessage = error.code == 'network-request-failed'
-              ? 'Check your connection and try signing out again.'
-              : 'We could not sign you out. Please try again.',
-        );
-      }
-    } on PlatformException catch (error) {
-      if (mounted) {
-        setState(
-          () => _errorMessage =
-              'Your reminders could not be cancelled: ${error.message}',
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isSaving = false);
-      }
     }
   }
 
@@ -367,18 +315,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             onTap: () => _showInformation(
                               'Privacy policy',
                               const [
-                                'Your account profile, breakfast completion '
-                                    'dates, journal text, and optional photos '
-                                    'are stored in Firebase under your account.',
-                                'The app uses Firebase Authentication, '
-                                    'Cloud Firestore, and Cloud Storage to '
-                                    'provide sign-in and synchronize your own '
-                                    'records. Do not add information you do '
-                                    'not want stored.',
-                                'You can request permanent account deletion '
-                                    'from Profile. The app removes its known '
-                                    'Firestore records and Storage files after '
-                                    'reauthentication.',
+                                'Your profile, breakfast completion dates, '
+                                    'journal text, and optional photos are '
+                                    'stored locally on this device.',
+                                'The app does not create an account or '
+                                    'synchronize data with a cloud service. '
+                                    'Uninstalling the app or clearing its data '
+                                    'may permanently remove saved records.',
+                                'Use Delete all local data on the Profile '
+                                    'screen to remove the app’s saved records '
+                                    'and photos.',
                               ],
                             ),
                           ),
@@ -392,9 +338,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     'tracking tool. It is provided for general '
                                     'informational purposes and is not medical '
                                     'or nutrition advice.',
-                                'You are responsible for protecting your '
-                                    'account credentials and for the content '
-                                    'you add to your profile and journal.',
+                                'You are responsible for the content you add '
+                                    'to your profile and journal.',
                                 'Do not use the app for emergency, medical, '
                                     'or other safety-critical decisions.',
                               ],
@@ -409,8 +354,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   'History for older completion records.',
                               'Journal entries can include a breakfast '
                                   'name, notes, date, and an optional photo.',
-                              'If a sync fails, check your connection and '
-                                  'try again. Reminder delivery also depends '
+                              'Your records are stored on this device and do '
+                                  'not sync. Reminder delivery also depends '
                                   'on your device notification settings.',
                             ]),
                           ),
@@ -418,10 +363,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    FilledButton.icon(
-                      onPressed: _isSaving ? null : _signOut,
-                      icon: const Icon(Icons.logout),
-                      label: Text(_isSaving ? 'Signing out...' : 'Sign out'),
+                    OutlinedButton.icon(
+                      onPressed: () => context.go('/profile'),
+                      icon: const Icon(Icons.person_outline_rounded),
+                      label: const Text('Manage local profile and data'),
                     ),
                   ],
                 ),

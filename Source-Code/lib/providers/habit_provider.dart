@@ -46,6 +46,7 @@ class HabitProvider extends ChangeNotifier {
   bool get isSubmitting => _isSubmitting;
   String? get errorMessage => _errorMessage;
   String? get notificationErrorMessage => _notificationErrorMessage;
+  int get localDataGeneration => _userDataGeneration;
   List<BreakfastEntry> get completionEntries =>
       List.unmodifiable(_completionEntries);
   int get currentStreak => _streakSummary.current;

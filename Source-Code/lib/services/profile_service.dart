@@ -1,55 +1,37 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../models/user_profile.dart';
-import 'firebase_service.dart';
+import 'local_data_store.dart';
 
 class ProfileService {
-  ProfileService({
-    FirebaseAuth? firebaseAuth,
-    FirebaseFirestore? firestore,
-    FirebaseStorage? storage,
-  }) : _firebaseAuth = firebaseAuth,
-       _firestore = firestore,
-       _storage = storage;
-
-  final FirebaseAuth? _firebaseAuth;
-  final FirebaseFirestore? _firestore;
-  final FirebaseStorage? _storage;
-
-  FirebaseAuth get _auth => _firebaseAuth ?? FirebaseAuth.instance;
-  FirebaseFirestore get _database => _firestore ?? FirebaseFirestore.instance;
-  FirebaseStorage get _bucket => _storage ?? FirebaseStorage.instance;
+  static const _profileKey = 'localProfile';
+  static const _localDataKeys = [
+    'breakfastEntries',
+    'journalEntries',
+    'notificationPreferences',
+    'notificationHistory',
+    _profileKey,
+  ];
 
   Future<UserProfile> loadProfile() async {
-    final user = _requireCurrentUser();
-    try {
-      final snapshot = await _database.collection('users').doc(user.uid).get();
-      final data = snapshot.data() ?? const <String, dynamic>{};
-      final name = data['name'] is String
-          ? (data['name'] as String).trim()
-          : user.displayName?.trim();
-      final joinedAt = data['createdAt'] is Timestamp
-          ? (data['createdAt'] as Timestamp).toDate()
-          : user.metadata.creationTime;
-
-      return UserProfile(
-        uid: user.uid,
-        name: name == null || name.isEmpty ? '' : name,
-        email: user.email ?? '',
-        joinedAt: joinedAt,
-        photoPath: data['photoPath'] is String
-            ? data['photoPath'] as String
-            : null,
-      );
-    } on FirebaseException catch (error) {
-      throw ProfileServiceException(_messageFor(error.code));
-    }
+    final data = await _readProfile();
+    final joinedAtValue = data['joinedAt'];
+    final joinedAt = joinedAtValue is String
+        ? DateTime.tryParse(joinedAtValue)
+        : null;
+    final photoPath = data['photoPath'];
+    return UserProfile(
+      uid: 'local',
+      name: data['name'] is String ? data['name'] as String : '',
+      email: '',
+      joinedAt: joinedAt ?? DateTime.now(),
+      photoPath: photoPath is String ? photoPath : null,
+    );
   }
 
   Future<void> updateName(String value) async {
@@ -59,23 +41,18 @@ class ProfileService {
         'Enter a name between 1 and 80 characters.',
       );
     }
-
-    final user = _requireCurrentUser();
-    try {
-      await _database.collection('users').doc(user.uid).set({
-        'name': name,
-      }, SetOptions(merge: true));
-      await user.updateDisplayName(name);
-    } on FirebaseException catch (error) {
-      throw ProfileServiceException(_messageFor(error.code));
-    }
+    final data = await _readProfile();
+    data['name'] = name;
+    data.putIfAbsent('joinedAt', () => DateTime.now().toIso8601String());
+    await _saveProfile(data);
   }
 
   Future<String> updateProfilePhoto(XFile photo) async {
-    final user = _requireCurrentUser();
+    final data = await _readProfile();
+    final source = File(photo.path);
     late final int fileLength;
     try {
-      fileLength = await File(photo.path).length();
+      fileLength = await source.length();
     } on FileSystemException {
       throw const ProfileServiceException(
         'The selected profile photo could not be read.',
@@ -84,149 +61,129 @@ class ProfileService {
     if (fileLength == 0 || fileLength > 5 * 1024 * 1024) {
       throw const ProfileServiceException('Choose a photo smaller than 5 MB.');
     }
+
+    final directory = await _profileImageDirectory();
     final extension = _fileExtension(photo.name);
     final path =
-        'users/${user.uid}/profile/${DateTime.now().microsecondsSinceEpoch}.$extension';
-    final reference = _bucket.ref(path);
-    var profileSaved = false;
-
+        '${directory.path}${Platform.pathSeparator}'
+        '${DateTime.now().microsecondsSinceEpoch}.$extension';
     try {
-      final previous = await _database.collection('users').doc(user.uid).get();
-      final oldPath = previous.data()?['photoPath'];
-      if (oldPath is String &&
-          oldPath.isNotEmpty &&
-          !_isOwnedProfileImagePath(oldPath, user.uid)) {
-        throw const ProfileServiceException(
-          'Your profile references a photo outside your account.',
-        );
-      }
-      await reference.putFile(
-        File(photo.path),
-        SettableMetadata(contentType: _contentType(extension)),
+      await source.copy(path);
+    } on FileSystemException {
+      throw const ProfileServiceException(
+        'The selected profile photo could not be copied into app storage.',
       );
-      await _database.collection('users').doc(user.uid).set({
-        'photoPath': path,
-      }, SetOptions(merge: true));
-      profileSaved = true;
-      if (oldPath is String && oldPath.isNotEmpty && oldPath != path) {
-        await _bucket.ref(oldPath).delete();
-      }
-      return path;
-    } on FirebaseException catch (error) {
-      if (!profileSaved) {
-        try {
-          await reference.delete();
-        } on FirebaseException catch (cleanupError) {
-          if (cleanupError.code != 'object-not-found') {
-            throw ProfileServiceException(
-              '${_messageFor(error.code)} The new photo could not be cleaned '
-              'up (${cleanupError.code}).',
-            );
-          }
-        }
-      } else {
-        throw ProfileServiceException(
-          'Your new profile photo was saved, but an older photo could not be '
-          'removed (${error.code}).',
-        );
-      }
-      throw ProfileServiceException(_messageFor(error.code));
     }
+
+    final oldPath = data['photoPath'];
+    data['photoPath'] = path;
+    data.putIfAbsent('joinedAt', () => DateTime.now().toIso8601String());
+    try {
+      await _saveProfile(data);
+    } on ProfileServiceException {
+      await _deletePhoto(path);
+      rethrow;
+    }
+    if (oldPath is String && oldPath != path) {
+      await _deletePhoto(oldPath);
+    }
+    return path;
   }
 
   Future<Uint8List> loadPhoto(String path) async {
-    final user = _requireCurrentUser();
-    if (!_isOwnedProfileImagePath(path, user.uid)) {
+    if (!await _isOwnedProfileImagePath(path)) {
       throw const ProfileServiceException(
-        'You can only view your own profile photo.',
+        'You can only view photos stored by this app.',
       );
     }
     try {
-      final bytes = await _bucket.ref(path).getData(5 * 1024 * 1024);
-      if (bytes == null) {
+      return await File(path).readAsBytes();
+    } on FileSystemException {
+      throw const ProfileServiceException(
+        'The profile photo could not be loaded from this device.',
+      );
+    }
+  }
+
+  Future<void> clearLocalData() async {
+    try {
+      final documents = await getApplicationDocumentsDirectory();
+      final appData = Directory(
+        '${documents.path}${Platform.pathSeparator}breakfast_habit_streak',
+      );
+      if (await appData.exists()) {
+        await appData.delete(recursive: true);
+      }
+      for (final key in _localDataKeys) {
+        await LocalDataStore.remove(key);
+      }
+    } on FileSystemException {
+      throw const ProfileServiceException(
+        'App photos could not be removed from this device.',
+      );
+    } on StateError {
+      throw const ProfileServiceException(
+        'Saved data could not be removed from this device.',
+      );
+    } on MissingPluginException {
+      throw const ProfileServiceException(
+        'Local storage is unavailable on this device.',
+      );
+    }
+  }
+
+  Future<Map<String, dynamic>> _readProfile() async {
+    try {
+      return await LocalDataStore.readMap(_profileKey);
+    } on FormatException {
+      throw const ProfileServiceException(
+        'Saved profile data is damaged and could not be read.',
+      );
+    }
+  }
+
+  Future<void> _saveProfile(Map<String, dynamic> data) async {
+    try {
+      await LocalDataStore.writeMap(_profileKey, data);
+    } on StateError {
+      throw const ProfileServiceException(
+        'Your profile could not be saved on this device.',
+      );
+    }
+  }
+
+  Future<Directory> _profileImageDirectory() async {
+    final documents = await getApplicationDocumentsDirectory();
+    final directory = Directory(
+      '${documents.path}${Platform.pathSeparator}'
+      'breakfast_habit_streak${Platform.pathSeparator}profile',
+    );
+    if (!await directory.exists()) {
+      await directory.create(recursive: true);
+    }
+    return directory;
+  }
+
+  Future<bool> _isOwnedProfileImagePath(String path) async {
+    final directory = await _profileImageDirectory();
+    final prefix = '${directory.absolute.path}${Platform.pathSeparator}';
+    return File(path).absolute.path.startsWith(prefix);
+  }
+
+  Future<void> _deletePhoto(String path) async {
+    if (!await _isOwnedProfileImagePath(path)) {
+      return;
+    }
+    final file = File(path);
+    if (await file.exists()) {
+      try {
+        await file.delete();
+      } on FileSystemException {
         throw const ProfileServiceException(
-          'The profile photo could not be loaded.',
+          'Your profile was saved, but its older photo could not be deleted.',
         );
       }
-      return bytes;
-    } on FirebaseException catch (error) {
-      throw ProfileServiceException(_messageFor(error.code));
     }
-  }
-
-  bool _isOwnedProfileImagePath(String path, String uid) {
-    final prefix = 'users/$uid/profile/';
-    return path.startsWith(prefix) &&
-        path.substring(prefix.length).isNotEmpty &&
-        !path.substring(prefix.length).contains('/');
-  }
-
-  Future<void> deleteAccount({required String password}) async {
-    final user = _requireCurrentUser();
-    final email = user.email;
-    if (email == null || email.isEmpty || password.isEmpty) {
-      throw const ProfileServiceException(
-        'Enter your password to verify this account deletion.',
-      );
-    }
-
-    try {
-      await user.reauthenticateWithCredential(
-        EmailAuthProvider.credential(email: email, password: password),
-      );
-      for (final collectionName in const [
-        'breakfastEntries',
-        'journalEntries',
-        'notificationHistory',
-      ]) {
-        await _deleteCollection(user.uid, collectionName);
-      }
-      await _deleteStorageTree(_bucket.ref('users/${user.uid}'));
-      await _database.collection('users').doc(user.uid).delete();
-      await user.delete();
-    } on FirebaseAuthException catch (error) {
-      throw ProfileServiceException(_messageFor(error.code));
-    } on FirebaseException catch (error) {
-      throw ProfileServiceException(_messageFor(error.code));
-    }
-  }
-
-  Future<void> _deleteCollection(String uid, String name) async {
-    final collection = _database.collection('users').doc(uid).collection(name);
-
-    while (true) {
-      final snapshot = await collection.limit(400).get();
-      if (snapshot.docs.isEmpty) {
-        return;
-      }
-      final batch = _database.batch();
-      for (final document in snapshot.docs) {
-        batch.delete(document.reference);
-      }
-      await batch.commit();
-      if (snapshot.docs.length < 400) {
-        return;
-      }
-    }
-  }
-
-  Future<void> _deleteStorageTree(Reference directory) async {
-    final result = await directory.listAll();
-    await Future.wait(result.items.map((item) => item.delete()));
-    await Future.wait(result.prefixes.map(_deleteStorageTree));
-  }
-
-  User _requireCurrentUser() {
-    if (!FirebaseService.isInitialized) {
-      throw const ProfileServiceException(
-        'Firebase is not configured. Configure Firebase to manage your profile.',
-      );
-    }
-    final user = _auth.currentUser;
-    if (user == null) {
-      throw const ProfileServiceException('Sign in to manage your profile.');
-    }
-    return user;
   }
 
   String _fileExtension(String name) {
@@ -235,24 +192,6 @@ class ProfileService {
         ? extension
         : 'jpg';
   }
-
-  String _contentType(String extension) => switch (extension) {
-    'png' => 'image/png',
-    'webp' => 'image/webp',
-    _ => 'image/jpeg',
-  };
-
-  String _messageFor(String code) => switch (code) {
-    'permission-denied' =>
-      'Firebase rules prevented this profile or account operation.',
-    'requires-recent-login' =>
-      'For security, sign in again before deleting your account.',
-    'wrong-password' ||
-    'invalid-credential' => 'The password could not be verified.',
-    'network-request-failed' || 'unavailable' =>
-      'This operation needs a network connection. Try again when online.',
-    _ => 'We could not complete this account operation. Please try again.',
-  };
 }
 
 class ProfileServiceException implements Exception {

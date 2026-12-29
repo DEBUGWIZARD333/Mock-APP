@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -7,7 +6,6 @@ import 'package:provider/provider.dart';
 
 import '../models/user_profile.dart';
 import '../providers/habit_provider.dart';
-import '../services/auth_service.dart';
 import '../services/local_notification_service.dart';
 import '../services/profile_service.dart';
 import '../utilities/design_tokens.dart';
@@ -16,9 +14,8 @@ import '../widgets/private_storage_image.dart';
 import '../widgets/status_message.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({this.authService, this.profileService, super.key});
+  const ProfileScreen({this.profileService, super.key});
 
-  final AuthService? authService;
   final ProfileService? profileService;
 
   @override
@@ -32,8 +29,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _isSaving = false;
   String? _errorMessage;
   UserProfile? _profile;
-
-  AuthService get _authService => widget.authService ?? AuthService();
 
   @override
   void initState() {
@@ -144,45 +139,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _signOut() async {
-    setState(() {
-      _isSaving = true;
-      _errorMessage = null;
-    });
-
-    try {
-      await LocalNotificationService.instance.cancelReminders();
-      await _authService.signOut();
-      if (!mounted) {
-        return;
-      }
-      context.read<HabitProvider>().clearUserData();
-      context.go('/login');
-    } on FirebaseNotConfiguredException {
-      _showError(
-        'Firebase is not configured, so your session could not be cleared.',
-      );
-    } on FirebaseAuthException catch (error) {
-      _showError(
-        error.code == 'network-request-failed'
-            ? 'Could not reach Firebase. Check your connection and try again.'
-            : 'We could not sign you out. Please try again.',
-      );
-    } on PlatformException catch (error) {
-      _showError('Your reminders could not be cancelled: ${error.message}');
-    } finally {
-      if (mounted) {
-        setState(() => _isSaving = false);
-      }
-    }
-  }
-
-  Future<void> _deleteAccount() async {
-    final confirmedPassword = await showDialog<String>(
+  Future<void> _clearLocalData() async {
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => const _DeleteAccountDialog(),
+      builder: (context) => AlertDialog(
+        title: const Text('Delete all local data?'),
+        content: const Text(
+          'This permanently removes your breakfast history, journal entries, '
+          'photos, reminder settings, and notification history from this device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete local data'),
+          ),
+        ],
+      ),
     );
-    if (confirmedPassword == null || !mounted) {
+    if (confirmed != true || !mounted) {
       return;
     }
 
@@ -191,13 +172,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _errorMessage = null;
     });
     try {
-      await LocalNotificationService.instance.cancelReminders();
-      await _profileService.deleteAccount(password: confirmedPassword);
+      await LocalNotificationService.instance.cancelAll();
+      await _profileService.clearLocalData();
       if (!mounted) {
         return;
       }
       context.read<HabitProvider>().clearUserData();
-      context.go('/onboarding');
+      context.go('/home');
     } on ProfileServiceException catch (error) {
       if (mounted) {
         setState(() => _errorMessage = error.message);
@@ -206,19 +187,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (mounted) {
         setState(
           () => _errorMessage =
-              'Your reminders could not be cancelled: ${error.message}',
+              'Local notifications could not be cancelled: ${error.message}',
+        );
+      }
+    } on MissingPluginException catch (error) {
+      if (mounted) {
+        setState(
+          () => _errorMessage =
+              'Local notifications are unavailable: ${error.message}',
         );
       }
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
       }
-    }
-  }
-
-  void _showError(String message) {
-    if (mounted) {
-      setState(() => _errorMessage = message);
     }
   }
 
@@ -301,11 +283,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 : 'Your profile',
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
-                          Text(
-                            _profile?.email ?? '',
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: DesignColors.mutedInk),
-                          ),
+                          if (_profile?.email.isNotEmpty == true)
+                            Text(
+                              _profile!.email,
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: DesignColors.mutedInk),
+                            ),
                           if (_profile?.joinedAt case final joinedAt?) ...[
                             const SizedBox(height: AppSpacing.xs),
                             Text(
@@ -352,25 +335,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Icons.check_circle_outline_rounded,
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    FilledButton.icon(
-                      onPressed: _isSaving ? null : _signOut,
-                      icon: _isSaving
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: DesignColors.white,
-                              ),
-                            )
-                          : const Icon(Icons.logout),
-                      label: Text(_isSaving ? 'Working...' : 'Sign out'),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
                     TextButton(
-                      onPressed: _isSaving ? null : _deleteAccount,
+                      onPressed: _isSaving ? null : _clearLocalData,
                       child: Text(
-                        'Delete account',
+                        'Delete all local data',
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.error,
                         ),
@@ -405,75 +373,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _DeleteAccountDialog extends StatefulWidget {
-  const _DeleteAccountDialog();
-
-  @override
-  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
-}
-
-class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
-  final _confirmationController = TextEditingController();
-  final _passwordController = TextEditingController();
-
-  @override
-  void dispose() {
-    _confirmationController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final canDelete =
-        _confirmationController.text == 'DELETE' &&
-        _passwordController.text.isNotEmpty;
-
-    return AlertDialog(
-      title: const Text('Permanently delete account?'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'This permanently deletes your profile, breakfast records, '
-            'journal entries, uploaded photos, and notification history. '
-            'Type DELETE and enter your password to continue.',
-          ),
-          const SizedBox(height: AppSpacing.md),
-          TextField(
-            controller: _confirmationController,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'Type DELETE'),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            controller: _passwordController,
-            obscureText: true,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'Password'),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-          onPressed: canDelete
-              ? () => Navigator.pop(context, _passwordController.text)
-              : null,
-          child: const Text('Delete account'),
-        ),
-      ],
     );
   }
 }
