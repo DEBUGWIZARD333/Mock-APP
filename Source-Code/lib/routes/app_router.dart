@@ -113,7 +113,7 @@ GoRouter createAppRouter({AuthService? authService}) {
               GoRoute(
                 path: '/home',
                 name: 'home',
-                builder: (context, state) => const HomeScreen(),
+                builder: (context, state) => HomeScreen(authService: auth),
               ),
             ],
           ),

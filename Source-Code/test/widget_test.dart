@@ -55,6 +55,7 @@ void main() {
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
 
+    expect(find.textContaining('Sam Lee'), findsOneWidget);
     expect(authService.lastOnboardingPreferences?.name, 'Sam Lee');
     expect(
       authService.lastOnboardingPreferences?.reminderMinutesSinceMidnight,
@@ -62,10 +63,19 @@ void main() {
     );
     expect(authService.lastOnboardingPreferences?.weeklyBreakfastGoal, isNull);
     expect(find.text('0 days in a row'), findsOneWidget);
+    expect(find.text('Ready when you are'), findsOneWidget);
+    expect(find.text('0 of 7'), findsOneWidget);
+    expect(find.text('Longest streak'), findsOneWidget);
+    expect(find.text('Completion rate'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     await tester.tap(find.text('Mark breakfast complete'));
     await tester.pump();
     expect(find.text('1 day in a row'), findsOneWidget);
+    expect(find.text('1 day'), findsOneWidget);
+    expect(find.text('Completed - nice work!'), findsOneWidget);
+    expect(find.text('1 of 7'), findsOneWidget);
+    expect(find.text('14%'), findsOneWidget);
 
     await tester.tap(find.text('Calendar'));
     await tester.pumpAndSettle();
@@ -295,6 +305,9 @@ class _FakeAuthService extends AuthService {
 
   @override
   bool get hasCurrentUser => signedIn;
+
+  @override
+  Future<String?> loadCurrentUserName() async => 'Sam Lee';
 
   @override
   Future<void> signIn({

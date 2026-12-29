@@ -31,6 +31,23 @@ class AuthService {
     return user != null;
   }
 
+  Future<String?> loadCurrentUserName() async {
+    _requireFirebase();
+    final user = _auth.currentUser;
+    if (user == null) {
+      return null;
+    }
+
+    final profile = await _database.collection('users').doc(user.uid).get();
+    final name = profile.data()?['name'];
+    if (name is String && name.trim().isNotEmpty) {
+      return name.trim();
+    }
+
+    final displayName = user.displayName?.trim();
+    return displayName == null || displayName.isEmpty ? null : displayName;
+  }
+
   Future<void> register({
     required String name,
     required String email,

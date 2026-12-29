@@ -62,12 +62,13 @@ includes `preferredBreakfastReminderTime` (`HH:mm` or null), `weeklyBreakfastGoa
 (1-7 or null), `onboardingCompleted`, and `onboardingCompletedAt`, as well as the
 user's name, email, UID and server creation timestamp. Registration creates the profile;
 login merges onboarding preferences into an existing profile. Configure Firestore rules
-to allow each authenticated user to write only their own profile document; profile-write
-errors are surfaced in the app.
+to allow each authenticated user to read and write only their own profile document;
+profile-read and profile-write errors are surfaced in the app.
 
-The starter habit provider keeps its streak in memory only; it resets when the app
-restarts. Persistence and Firebase-backed habit storage can be added once a project is
-configured.
+The dashboard loads the greeting name from the signed-in user's Firestore profile and
+derives current streak, longest streak, and the Monday-to-Sunday completion overview
+from breakfast completion dates. Completion history is in memory and resets when the
+app restarts; persistent Firebase-backed habit storage can be added once configured.
 
 ## Checks
 
