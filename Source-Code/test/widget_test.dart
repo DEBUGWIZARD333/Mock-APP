@@ -93,7 +93,11 @@ void main() {
       DailyBreakfastStatus.pending,
     );
     expect(
-      Habit(name: 'Eat breakfast').statusForDate(today, today: today),
+      Habit(
+        name: 'Eat breakfast',
+        currentStreak: 0,
+        completedToday: false,
+      ).statusForDate(today, today: today),
       DailyBreakfastStatus.pending,
     );
   });
