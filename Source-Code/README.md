@@ -86,6 +86,10 @@ match /users/{uid}/breakfastEntries/{entryDate} {
 }
 ```
 
+After a successful completion, the dashboard animates a motivational confirmation,
+updates its current statistics, and lets the user open today's entry to view its date
+and completion time.
+
 Current streak and weekly/longest-streak rollups use completion dates loaded during the
 app session; only today's entry is reloaded from Firestore. Full historical rollup
 hydration is not implemented yet.

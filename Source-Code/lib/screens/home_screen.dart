@@ -19,8 +19,12 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   late final Future<String?> _nameFuture;
+  late final AnimationController _celebrationController;
+  late final Animation<double> _celebrationScale;
+  bool _showCelebration = false;
 
   AuthService get _authService => widget.authService ?? AuthService();
 
@@ -28,11 +32,39 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _nameFuture = _authService.loadCurrentUserName();
+    _celebrationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 650),
+    );
+    _celebrationScale = CurvedAnimation(
+      parent: _celebrationController,
+      curve: Curves.elasticOut,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<HabitProvider>().loadTodayEntry();
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _celebrationController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _markBreakfastComplete() async {
+    final habitProvider = context.read<HabitProvider>();
+    await habitProvider.markBreakfastComplete();
+
+    if (!mounted ||
+        habitProvider.errorMessage != null ||
+        habitProvider.todayEntry == null) {
+      return;
+    }
+
+    setState(() => _showCelebration = true);
+    _celebrationController.forward(from: 0);
   }
 
   @override
@@ -81,6 +113,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       name: snapshot.data,
                       date: now,
                     ),
+                    if (_showCelebration) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      _buildCelebrationCard(context, habit),
+                    ],
                     const SizedBox(height: AppSpacing.xl),
                     _buildStreakCard(context, habit),
                     const SizedBox(height: AppSpacing.lg),
@@ -89,9 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       habit,
                       isLoading: habitProvider.isLoadingTodayEntry,
                       isSubmitting: habitProvider.isSubmitting,
-                      onComplete: context
-                          .read<HabitProvider>()
-                          .markBreakfastComplete,
+                      onComplete: _markBreakfastComplete,
                     ),
                     if (habitProvider.todayEntry case final entry?) ...[
                       const SizedBox(height: AppSpacing.md),
@@ -131,6 +165,54 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildCelebrationCard(BuildContext context, Habit habit) {
+    final theme = Theme.of(context);
+    final message = habit.currentStreak >= 7
+        ? 'A whole week of showing up. Keep that momentum going!'
+        : 'One healthy morning at a time - you are building a great habit.';
+
+    return FadeTransition(
+      opacity: _celebrationController,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: DesignColors.softGreen,
+          borderRadius: BorderRadius.circular(AppRadii.lg),
+        ),
+        child: Row(
+          children: [
+            ScaleTransition(
+              scale: _celebrationScale,
+              child: const CircleAvatar(
+                backgroundColor: DesignColors.green,
+                child: Icon(
+                  Icons.check_rounded,
+                  color: DesignColors.white,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Breakfast completed!',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: DesignColors.deepGreen,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(message, style: theme.textTheme.bodyMedium),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -324,31 +406,86 @@ class _HomeScreenState extends State<HomeScreen> {
         .format(context);
 
     return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Row(
-        children: [
-          const CircleAvatar(
-            backgroundColor: DesignColors.softGreen,
-            child: Icon(Icons.check_rounded, color: DesignColors.green),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      padding: EdgeInsets.zero,
+      child: Semantics(
+        button: true,
+        label: "View today's breakfast entry",
+        child: InkWell(
+          onTap: () => _showTodayEntryDetails(context, entry),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Row(
               children: [
-                Text("TODAY'S ENTRY", style: theme.textTheme.labelLarge),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Logged ${_formatDate(entry.date)} at $time',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: DesignColors.mutedInk,
+                const CircleAvatar(
+                  backgroundColor: DesignColors.softGreen,
+                  child: Icon(Icons.check_rounded, color: DesignColors.green),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text("TODAY'S ENTRY", style: theme.textTheme.labelLarge),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Logged ${_formatDate(entry.date)} at $time',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: DesignColors.mutedInk,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+                const SizedBox(width: AppSpacing.sm),
+                const Icon(Icons.chevron_right_rounded),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  void _showTodayEntryDetails(
+    BuildContext context,
+    BreakfastEntry entry,
+  ) {
+    final time = TimeOfDay.fromDateTime(entry.completedAt.toLocal())
+        .format(context);
+
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Today's breakfast entry"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _entryDetail(context, 'Status', 'Completed'),
+            const SizedBox(height: AppSpacing.md),
+            _entryDetail(context, 'Date', _formatDate(entry.date)),
+            const SizedBox(height: AppSpacing.md),
+            _entryDetail(context, 'Completed at', time),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _entryDetail(BuildContext context, String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.labelMedium),
+        const SizedBox(height: AppSpacing.xs),
+        Text(value, style: Theme.of(context).textTheme.bodyLarge),
+      ],
     );
   }
 

@@ -86,9 +86,24 @@ void main() {
     expect(find.text('Completed - nice work!'), findsOneWidget);
     expect(find.text('1 of 7'), findsOneWidget);
     expect(find.text('14%'), findsOneWidget);
+    expect(find.text('Breakfast completed!'), findsOneWidget);
+    expect(
+      find.text(
+        'One healthy morning at a time - you are building a great habit.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text("TODAY'S ENTRY"), findsOneWidget);
     expect(find.textContaining('Logged '), findsOneWidget);
     expect(trackingService.createCount, 1);
+    await tester.ensureVisible(find.text("TODAY'S ENTRY"));
+    await tester.tap(find.text("TODAY'S ENTRY"));
+    await tester.pumpAndSettle();
+    expect(find.text("Today's breakfast entry"), findsOneWidget);
+    expect(find.text('Status'), findsOneWidget);
+    expect(find.text('Completed at'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Calendar'));
     await tester.pumpAndSettle();
@@ -252,6 +267,7 @@ void main() {
     expect(find.text("TODAY'S ENTRY"), findsOneWidget);
     expect(find.textContaining('Logged '), findsOneWidget);
     expect(find.text('1 day in a row'), findsOneWidget);
+    expect(find.text('Breakfast completed!'), findsNothing);
   });
 
   testWidgets(
