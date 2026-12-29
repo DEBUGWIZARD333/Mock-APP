@@ -251,7 +251,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           const SizedBox(height: AppSpacing.sm),
                           DropdownButtonFormField<ThemeMode>(
-                            value: themeController.themeMode,
+                            initialValue: themeController.themeMode,
                             decoration: const InputDecoration(
                               labelText: 'Theme',
                             ),
