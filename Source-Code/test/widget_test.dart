@@ -28,10 +28,10 @@ void main() {
 
   test('summarizes completed, missed, and pending days', () {
     final summary = PeriodSummary.calculate(
-      completionDates: [DateTime(2026, 12, 1), DateTime(2026, 12, 2)],
+      completionDates: [DateTime(2026, 12, 1), DateTime(2026, 12, 3)],
       startDate: DateTime(2026, 12, 1),
       dayCount: 31,
-      today: DateTime(2026, 12, 3),
+      today: DateTime(2026, 12, 4),
     );
 
     expect(summary.completedDays, 2);
@@ -90,6 +90,10 @@ void main() {
     );
     expect(
       habit.statusForDate(DateTime(2026, 12, 30), today: today),
+      DailyBreakfastStatus.pending,
+    );
+    expect(
+      Habit(name: 'Eat breakfast').statusForDate(today, today: today),
       DailyBreakfastStatus.pending,
     );
   });
