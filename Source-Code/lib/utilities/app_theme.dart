@@ -194,17 +194,16 @@ class AppTheme {
 
   static final dark = ThemeData(
     useMaterial3: true,
-    colorScheme:
-        ColorScheme.fromSeed(
-          seedColor: DesignColors.green,
-          brightness: Brightness.dark,
-        ).copyWith(
-          primary: const Color(0xFF8BC9A4),
-          onPrimary: const Color(0xFF123522),
-          surface: const Color(0xFF1B211D),
-          onSurface: const Color(0xFFE8EEE9),
-          error: const Color(0xFFFFB4AB),
-        ),
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: DesignColors.green,
+      brightness: Brightness.dark,
+    ).copyWith(
+      primary: const Color(0xFF8BC9A4),
+      onPrimary: const Color(0xFF123522),
+      surface: const Color(0xFF1B211D),
+      onSurface: const Color(0xFFE8EEE9),
+      error: const Color(0xFFFFB4AB),
+    ),
     scaffoldBackgroundColor: const Color(0xFF121713),
     appBarTheme: const AppBarTheme(
       backgroundColor: Color(0xFF121713),

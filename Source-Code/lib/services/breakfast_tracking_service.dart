@@ -33,10 +33,10 @@ class BreakfastTrackingService {
     final remaining = after == null
         ? entries
         : entries
-              .where(
-                (entry) => CalendarDate.key(entry.date) < after.lastDateKey,
-              )
-              .toList(growable: false);
+            .where(
+              (entry) => CalendarDate.key(entry.date) < after.lastDateKey,
+            )
+            .toList(growable: false);
     final page = remaining.take(pageSize).toList(growable: false);
     final hasMore = remaining.length > pageSize;
     return BreakfastEntryPage(

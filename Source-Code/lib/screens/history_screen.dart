@@ -152,8 +152,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Widget _buildEntryCard(BuildContext context, BreakfastEntry entry) {
     final date = entry.date;
-    final time = TimeOfDay.fromDateTime(entry.completedAt.toLocal())
-        .format(context);
+    final time =
+        TimeOfDay.fromDateTime(entry.completedAt.toLocal()).format(context);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -176,7 +176,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     'Completed at $time',
-                    style: Theme.of(context).textTheme.bodySmall
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
                         ?.copyWith(color: DesignColors.mutedInk),
                   ),
                 ],

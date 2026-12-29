@@ -11,21 +11,21 @@ class NotificationPreferences {
 
   String get reminderTime {
     final hour = (reminderMinutesSinceMidnight ~/ 60).toString().padLeft(
-      2,
-      '0',
-    );
+          2,
+          '0',
+        );
     final minute = (reminderMinutesSinceMidnight % 60).toString().padLeft(
-      2,
-      '0',
-    );
+          2,
+          '0',
+        );
     return '$hour:$minute';
   }
 
   Map<String, Object> toJson() => {
-    'enabled': enabled,
-    'reminderMinutesSinceMidnight': reminderMinutesSinceMidnight,
-    'weekdays': weekdays,
-  };
+        'enabled': enabled,
+        'reminderMinutesSinceMidnight': reminderMinutesSinceMidnight,
+        'weekdays': weekdays,
+      };
 
   factory NotificationPreferences.fromJson(Map<String, dynamic>? data) {
     final minutes = data?['reminderMinutesSinceMidnight'];
@@ -36,11 +36,11 @@ class NotificationPreferences {
           minutes is int && minutes >= 0 && minutes < 1440 ? minutes : 8 * 60,
       weekdays: weekdays is List
           ? (weekdays
-                .whereType<int>()
-                .where((day) => day >= 1 && day <= 7)
-                .toSet()
-                .toList()
-              ..sort())
+              .whereType<int>()
+              .where((day) => day >= 1 && day <= 7)
+              .toSet()
+              .toList()
+            ..sort())
           : const [1, 2, 3, 4, 5],
     );
   }

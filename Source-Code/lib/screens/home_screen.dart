@@ -116,8 +116,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ],
                     if (snapshot.hasError) ...[
                       StatusMessage(
-                        message:
-                            'Could not load your profile name: '
+                        message: 'Could not load your profile name: '
                             '${snapshot.error}',
                         isError: true,
                       ),
@@ -365,8 +364,7 @@ class _HomeScreenState extends State<HomeScreen>
           if (milestone != null) ...[
             const SizedBox(height: AppSpacing.md),
             Semantics(
-              label:
-                  '${habitProvider.currentStreak} of ${milestone.days} days '
+              label: '${habitProvider.currentStreak} of ${milestone.days} days '
                   'toward ${milestone.title}',
               child: LinearProgressIndicator(
                 value: habitProvider.nextAchievementProgress,
@@ -387,27 +385,22 @@ class _HomeScreenState extends State<HomeScreen>
           Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
-            children: Achievement.milestones
-                .map((achievement) {
-                  final unlocked = achievement.isUnlocked(
-                    habitProvider.longestStreak,
-                  );
-                  return Chip(
-                    avatar: Icon(
-                      unlocked ? Icons.verified_rounded : Icons.lock_outline,
-                      size: 16,
-                      color: unlocked
-                          ? DesignColors.green
-                          : DesignColors.mutedInk,
-                    ),
-                    label: Text('${achievement.days} days'),
-                    visualDensity: VisualDensity.compact,
-                    backgroundColor: unlocked
-                        ? DesignColors.softGreen
-                        : DesignColors.cream,
-                  );
-                })
-                .toList(growable: false),
+            children: Achievement.milestones.map((achievement) {
+              final unlocked = achievement.isUnlocked(
+                habitProvider.longestStreak,
+              );
+              return Chip(
+                avatar: Icon(
+                  unlocked ? Icons.verified_rounded : Icons.lock_outline,
+                  size: 16,
+                  color: unlocked ? DesignColors.green : DesignColors.mutedInk,
+                ),
+                label: Text('${achievement.days} days'),
+                visualDensity: VisualDensity.compact,
+                backgroundColor:
+                    unlocked ? DesignColors.softGreen : DesignColors.cream,
+              );
+            }).toList(growable: false),
           ),
         ],
       ),
@@ -506,10 +499,10 @@ class _HomeScreenState extends State<HomeScreen>
               isLoading
                   ? "Checking today's entry..."
                   : isSubmitting
-                  ? 'Saving breakfast...'
-                  : isComplete
-                  ? 'Breakfast completed'
-                  : 'Mark breakfast complete',
+                      ? 'Saving breakfast...'
+                      : isComplete
+                          ? 'Breakfast completed'
+                          : 'Mark breakfast complete',
             ),
           ),
         ],
@@ -519,8 +512,8 @@ class _HomeScreenState extends State<HomeScreen>
 
   Widget _buildTodayEntryCard(BuildContext context, BreakfastEntry entry) {
     final theme = Theme.of(context);
-    final time = TimeOfDay.fromDateTime(entry.completedAt.toLocal())
-        .format(context);
+    final time =
+        TimeOfDay.fromDateTime(entry.completedAt.toLocal()).format(context);
 
     return AppCard(
       padding: EdgeInsets.zero,
@@ -564,8 +557,8 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _showTodayEntryDetails(BuildContext context, BreakfastEntry entry) {
-    final time = TimeOfDay.fromDateTime(entry.completedAt.toLocal())
-        .format(context);
+    final time =
+        TimeOfDay.fromDateTime(entry.completedAt.toLocal()).format(context);
 
     showDialog<void>(
       context: context,
@@ -639,8 +632,8 @@ class _HomeScreenState extends State<HomeScreen>
       );
     }
 
-    final weekStart = _dateOnly(date)
-        .subtract(Duration(days: date.weekday - 1));
+    final weekStart =
+        _dateOnly(date).subtract(Duration(days: date.weekday - 1));
     const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
     return AppCard(
@@ -752,7 +745,9 @@ class _HomeScreenState extends State<HomeScreen>
         const SizedBox(width: AppSpacing.xs),
         Text(
           DailyStatusPresentation.label(status),
-          style: Theme.of(context).textTheme.bodySmall
+          style: Theme.of(context)
+              .textTheme
+              .bodySmall
               ?.copyWith(color: DailyStatusPresentation.color(status)),
         ),
       ],

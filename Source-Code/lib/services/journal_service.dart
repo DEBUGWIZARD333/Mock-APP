@@ -77,8 +77,7 @@ class JournalService {
       }
       final directory = await _imageDirectory();
       final extension = _fileExtension(photo.name);
-      newImagePath =
-          '${directory.path}${Platform.pathSeparator}'
+      newImagePath = '${directory.path}${Platform.pathSeparator}'
           '${DateTime.now().microsecondsSinceEpoch}.$extension';
       try {
         await file.copy(newImagePath);
@@ -191,15 +190,15 @@ class JournalService {
   }
 
   Map<String, dynamic> _toMap(JournalEntry entry) => {
-    'id': entry.id,
-    'userId': entry.userId,
-    'date': CalendarDate.key(entry.date),
-    'name': entry.name,
-    'description': entry.description,
-    'createdAt': entry.createdAt?.toIso8601String(),
-    'updatedAt': entry.updatedAt?.toIso8601String(),
-    'imagePath': entry.imagePath,
-  };
+        'id': entry.id,
+        'userId': entry.userId,
+        'date': CalendarDate.key(entry.date),
+        'name': entry.name,
+        'description': entry.description,
+        'createdAt': entry.createdAt?.toIso8601String(),
+        'updatedAt': entry.updatedAt?.toIso8601String(),
+        'imagePath': entry.imagePath,
+      };
 
   JournalEntry _fromMap(Map<String, dynamic> data) {
     final id = data['id'];

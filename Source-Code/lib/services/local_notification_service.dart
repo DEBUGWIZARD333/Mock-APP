@@ -35,16 +35,14 @@ class LocalNotificationService {
     if (defaultTargetPlatform == TargetPlatform.android) {
       final granted = await _plugin
           .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
+              AndroidFlutterLocalNotificationsPlugin>()
           ?.requestNotificationsPermission();
       return granted ?? true;
     }
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       return await _plugin
               .resolvePlatformSpecificImplementation<
-                IOSFlutterLocalNotificationsPlugin
-              >()
+                  IOSFlutterLocalNotificationsPlugin>()
               ?.requestPermissions(alert: true, badge: true, sound: true) ??
           false;
     }

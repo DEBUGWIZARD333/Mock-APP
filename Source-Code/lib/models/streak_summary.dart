@@ -31,8 +31,8 @@ class StreakSummary {
     for (final date in dates) {
       runningStreak =
           previousDate != null && date.difference(previousDate).inDays == 1
-          ? runningStreak + 1
-          : 1;
+              ? runningStreak + 1
+              : 1;
       if (runningStreak > longestStreak) {
         longestStreak = runningStreak;
       }

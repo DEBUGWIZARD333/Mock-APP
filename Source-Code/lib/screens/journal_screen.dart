@@ -83,21 +83,21 @@ class _JournalScreenState extends State<JournalScreen> {
         entry: entry,
         initialDate: _filterDate,
         journalService: _journalService,
-        onSave:
-            ({
-              required date,
-              required name,
-              required description,
-              required photo,
-              required removePhoto,
-            }) => _journalService.saveEntry(
-              date: date,
-              name: name,
-              description: description,
-              existing: entry,
-              photo: photo,
-              removePhoto: removePhoto,
-            ),
+        onSave: ({
+          required date,
+          required name,
+          required description,
+          required photo,
+          required removePhoto,
+        }) =>
+            _journalService.saveEntry(
+          date: date,
+          name: name,
+          description: description,
+          existing: entry,
+          photo: photo,
+          removePhoto: removePhoto,
+        ),
       ),
     );
     if (saved == true) {
@@ -179,7 +179,7 @@ class _JournalScreenState extends State<JournalScreen> {
                           _filterDate == null
                               ? 'All dates'
                               : MaterialLocalizations.of(context)
-                                    .formatMediumDate(_filterDate!),
+                                  .formatMediumDate(_filterDate!),
                         ),
                       ),
                     ),
@@ -206,24 +206,24 @@ class _JournalScreenState extends State<JournalScreen> {
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : _errorMessage != null
-                    ? Center(
-                        child: OutlinedButton.icon(
-                          onPressed: _loadEntries,
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: const Text('Try again'),
-                        ),
-                      )
-                    : _entries.isEmpty
-                    ? _buildEmptyState(context)
-                    : RefreshIndicator(
-                        onRefresh: _loadEntries,
-                        child: ListView.builder(
-                          padding: const EdgeInsets.all(AppSpacing.lg),
-                          itemCount: _entries.length,
-                          itemBuilder: (context, index) =>
-                              _buildEntryCard(context, _entries[index]),
-                        ),
-                      ),
+                        ? Center(
+                            child: OutlinedButton.icon(
+                              onPressed: _loadEntries,
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Try again'),
+                            ),
+                          )
+                        : _entries.isEmpty
+                            ? _buildEmptyState(context)
+                            : RefreshIndicator(
+                                onRefresh: _loadEntries,
+                                child: ListView.builder(
+                                  padding: const EdgeInsets.all(AppSpacing.lg),
+                                  itemCount: _entries.length,
+                                  itemBuilder: (context, index) =>
+                                      _buildEntryCard(context, _entries[index]),
+                                ),
+                              ),
               ),
             ],
           ),
@@ -351,8 +351,7 @@ class _JournalEditorDialogState extends State<_JournalEditorDialog> {
   );
   late final TextEditingController _descriptionController =
       TextEditingController(text: widget.entry?.description ?? '');
-  late DateTime _date =
-      widget.entry?.date ??
+  late DateTime _date = widget.entry?.date ??
       widget.initialDate ??
       CalendarDate.fromDateTime(DateTime.now());
   XFile? _photo;

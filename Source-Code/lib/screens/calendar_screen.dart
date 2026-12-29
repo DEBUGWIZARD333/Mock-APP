@@ -78,29 +78,28 @@ class _CalendarScreenState extends State<CalendarScreen> {
           constraints: const BoxConstraints(maxWidth: 620),
           child: !provider.hasLoadedCompletionHistory
               ? provider.isLoadingCompletionHistory ||
-                        provider.errorMessage == null
-                    ? const Center(child: CircularProgressIndicator())
-                    : Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.lg),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              StatusMessage(
-                                message: provider.errorMessage!,
-                                isError: true,
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              OutlinedButton.icon(
-                                onPressed: () =>
-                                    provider.loadCompletionHistory(),
-                                icon: const Icon(Icons.refresh_rounded),
-                                label: const Text('Try again'),
-                              ),
-                            ],
-                          ),
+                      provider.errorMessage == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            StatusMessage(
+                              message: provider.errorMessage!,
+                              isError: true,
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            OutlinedButton.icon(
+                              onPressed: () => provider.loadCompletionHistory(),
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Try again'),
+                            ),
+                          ],
                         ),
-                      )
+                      ),
+                    )
               : ListView(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   children: [
@@ -210,7 +209,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
               child: Center(
                 child: Text(
                   label,
-                  style: Theme.of(context).textTheme.labelMedium
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelMedium
                       ?.copyWith(color: DesignColors.mutedInk),
                 ),
               ),
@@ -255,8 +256,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         return Semantics(
           button: true,
           selected: isSelected,
-          label:
-              '${MaterialLocalizations.of(context).formatMediumDate(date)}: '
+          label: '${MaterialLocalizations.of(context).formatMediumDate(date)}: '
               '${DailyStatusPresentation.label(status)}',
           child: Tooltip(
             message: DailyStatusPresentation.label(status),
@@ -283,7 +283,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         )
                       : Text(
                           '$day',
-                          style: Theme.of(context).textTheme.bodyMedium
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
                               ?.copyWith(color: color),
                         ),
                 ),
@@ -330,8 +332,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }) {
     final status = _statusFor(_selectedDate, today, completedDates);
     final label = DailyStatusPresentation.label(status);
-    final formattedDate = MaterialLocalizations.of(context)
-        .formatFullDate(_selectedDate);
+    final formattedDate =
+        MaterialLocalizations.of(context).formatFullDate(_selectedDate);
     final completedAt = entry?.completedAt.toLocal();
 
     return AppCard(
@@ -349,7 +351,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
               const SizedBox(width: AppSpacing.sm),
               Text(
                 label,
-                style: Theme.of(context).textTheme.bodyLarge
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyLarge
                     ?.copyWith(color: DailyStatusPresentation.color(status)),
               ),
             ],

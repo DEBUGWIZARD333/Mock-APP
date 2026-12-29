@@ -14,16 +14,14 @@ abstract final class LocalDataStore {
     if (decoded is! List) {
       throw const FormatException('Saved local data is not a list.');
     }
-    return decoded
-        .map((item) {
-          if (item is! Map) {
-            throw const FormatException(
-              'Saved local data has an invalid item.',
-            );
-          }
-          return Map<String, dynamic>.from(item);
-        })
-        .toList(growable: true);
+    return decoded.map((item) {
+      if (item is! Map) {
+        throw const FormatException(
+          'Saved local data has an invalid item.',
+        );
+      }
+      return Map<String, dynamic>.from(item);
+    }).toList(growable: true);
   }
 
   static Future<void> writeList(

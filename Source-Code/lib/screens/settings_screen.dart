@@ -173,14 +173,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               onChanged: _isSaving
                                   ? null
                                   : (enabled) => _savePreferences(
-                                      NotificationPreferences(
-                                        enabled: enabled,
-                                        reminderMinutesSinceMidnight:
-                                            preferences
-                                                .reminderMinutesSinceMidnight,
-                                        weekdays: preferences.weekdays,
+                                        NotificationPreferences(
+                                          enabled: enabled,
+                                          reminderMinutesSinceMidnight:
+                                              preferences
+                                                  .reminderMinutesSinceMidnight,
+                                          weekdays: preferences.weekdays,
+                                        ),
                                       ),
-                                    ),
                             ),
                             ListTile(
                               contentPadding: EdgeInsets.zero,

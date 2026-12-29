@@ -61,8 +61,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
-          child:
-              provider.isLoadingCompletionHistory &&
+          child: provider.isLoadingCompletionHistory &&
                   !provider.hasLoadedCompletionHistory
               ? const Center(child: CircularProgressIndicator())
               : ListView(
@@ -156,7 +155,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
               Text(title, style: Theme.of(context).textTheme.titleMedium),
               Text(
                 '$rate%',
-                style: Theme.of(context).textTheme.titleMedium
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
                     ?.copyWith(color: DesignColors.green),
               ),
             ],

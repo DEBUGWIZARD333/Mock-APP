@@ -15,9 +15,9 @@ class HabitProvider extends ChangeNotifier {
   HabitProvider({
     BreakfastTrackingService? trackingService,
     NotificationSettingsService? notificationService,
-  }) : _trackingService = trackingService ?? BreakfastTrackingService(),
-       _notificationService =
-           notificationService ?? NotificationSettingsService() {
+  })  : _trackingService = trackingService ?? BreakfastTrackingService(),
+        _notificationService =
+            notificationService ?? NotificationSettingsService() {
     _lastObservedLocalDate = CalendarDate.fromDateTime(DateTime.now());
     _scheduleNextLocalDayRefresh();
   }

@@ -8,8 +8,8 @@ import 'local_notification_service.dart';
 
 class NotificationSettingsService {
   NotificationSettingsService({LocalNotificationService? localNotifications})
-    : _localNotifications =
-          localNotifications ?? LocalNotificationService.instance;
+      : _localNotifications =
+            localNotifications ?? LocalNotificationService.instance;
 
   static const _preferencesKey = 'notificationPreferences';
   static const _historyKey = 'notificationHistory';
@@ -85,8 +85,7 @@ class NotificationSettingsService {
           'reminder-$weekday-${preferences.reminderMinutesSinceMidnight}',
           type: 'reminder',
           title: 'Breakfast reminder scheduled',
-          body:
-              'A reminder is set for ${_weekdayName(weekday)} '
+          body: 'A reminder is set for ${_weekdayName(weekday)} '
               'at ${preferences.reminderTime}.',
         );
       }
@@ -167,32 +166,28 @@ class NotificationSettingsService {
 
   Future<List<NotificationHistoryRecord>> _readHistory() async {
     try {
-      return (await LocalDataStore.readList(_historyKey))
-          .map((data) {
-            final id = data['id'];
-            final type = data['type'];
-            final title = data['title'];
-            final body = data['body'];
-            final createdAt = data['createdAt'];
-            if (id is! String ||
-                type is! String ||
-                title is! String ||
-                body is! String) {
-              throw const FormatException(
-                'Invalid saved notification history entry.',
-              );
-            }
-            return NotificationHistoryRecord(
-              id: id,
-              type: type,
-              title: title,
-              body: body,
-              createdAt: createdAt is String
-                  ? DateTime.tryParse(createdAt)
-                  : null,
-            );
-          })
-          .toList(growable: true);
+      return (await LocalDataStore.readList(_historyKey)).map((data) {
+        final id = data['id'];
+        final type = data['type'];
+        final title = data['title'];
+        final body = data['body'];
+        final createdAt = data['createdAt'];
+        if (id is! String ||
+            type is! String ||
+            title is! String ||
+            body is! String) {
+          throw const FormatException(
+            'Invalid saved notification history entry.',
+          );
+        }
+        return NotificationHistoryRecord(
+          id: id,
+          type: type,
+          title: title,
+          body: body,
+          createdAt: createdAt is String ? DateTime.tryParse(createdAt) : null,
+        );
+      }).toList(growable: true);
     } on FormatException {
       throw const NotificationSettingsException(
         'Saved notification history is damaged and could not be read.',
@@ -224,14 +219,14 @@ class NotificationSettingsService {
   }
 
   String _weekdayName(int weekday) => const [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ][weekday - 1];
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday',
+        'Sunday',
+      ][weekday - 1];
 }
 
 class NotificationSettingsException implements Exception {

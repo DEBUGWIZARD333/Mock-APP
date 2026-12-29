@@ -15,16 +15,14 @@ class StatusMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final foregroundColor = isError
-        ? colorScheme.onErrorContainer
-        : colorScheme.onPrimaryContainer;
+    final foregroundColor =
+        isError ? colorScheme.onErrorContainer : colorScheme.onPrimaryContainer;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: isError
-            ? colorScheme.errorContainer
-            : colorScheme.primaryContainer,
+        color:
+            isError ? colorScheme.errorContainer : colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(AppRadii.sm),
       ),
       child: Row(
@@ -38,7 +36,9 @@ class StatusMessage extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: Theme.of(context).textTheme.bodyMedium
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
                   ?.copyWith(color: foregroundColor),
             ),
           ),

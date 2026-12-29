@@ -21,9 +21,8 @@ class ProfileService {
   Future<UserProfile> loadProfile() async {
     final data = await _readProfile();
     final joinedAtValue = data['joinedAt'];
-    final joinedAt = joinedAtValue is String
-        ? DateTime.tryParse(joinedAtValue)
-        : null;
+    final joinedAt =
+        joinedAtValue is String ? DateTime.tryParse(joinedAtValue) : null;
     final photoPath = data['photoPath'];
     return UserProfile(
       uid: 'local',
@@ -64,8 +63,7 @@ class ProfileService {
 
     final directory = await _profileImageDirectory();
     final extension = _fileExtension(photo.name);
-    final path =
-        '${directory.path}${Platform.pathSeparator}'
+    final path = '${directory.path}${Platform.pathSeparator}'
         '${DateTime.now().microsecondsSinceEpoch}.$extension';
     try {
       await source.copy(path);

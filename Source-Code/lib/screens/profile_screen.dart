@@ -286,7 +286,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           if (_profile?.email.isNotEmpty == true)
                             Text(
                               _profile!.email,
-                              style: Theme.of(context).textTheme.bodyMedium
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
                                   ?.copyWith(color: DesignColors.mutedInk),
                             ),
                           if (_profile?.joinedAt case final joinedAt?) ...[
