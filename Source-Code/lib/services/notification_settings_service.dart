@@ -13,18 +13,17 @@ class NotificationSettingsService {
     FirebaseAuth? firebaseAuth,
     FirebaseFirestore? firestore,
     LocalNotificationService? localNotifications,
-  })  : _firebaseAuth = firebaseAuth,
-        _firestore = firestore,
-        _localNotifications =
-            localNotifications ?? LocalNotificationService.instance;
+  }) : _firebaseAuth = firebaseAuth,
+       _firestore = firestore,
+       _localNotifications =
+           localNotifications ?? LocalNotificationService.instance;
 
   final FirebaseAuth? _firebaseAuth;
   final FirebaseFirestore? _firestore;
   final LocalNotificationService _localNotifications;
 
   FirebaseAuth get _auth => _firebaseAuth ?? FirebaseAuth.instance;
-  FirebaseFirestore get _database =>
-      _firestore ?? FirebaseFirestore.instance;
+  FirebaseFirestore get _database => _firestore ?? FirebaseFirestore.instance;
 
   Future<NotificationPreferences> loadPreferences() async {
     final user = _requireCurrentUser();
@@ -88,15 +87,12 @@ class NotificationSettingsService {
 
     try {
       await _localNotifications.applyPreferences(preferences);
-      await _userDocument(user.uid).set(
-        {
-          'notificationPreferences': preferences.toFirestore(),
-          'preferredBreakfastReminderTime': preferences.enabled
-              ? preferences.reminderTime
-              : null,
-        },
-        SetOptions(merge: true),
-      );
+      await _userDocument(user.uid).set({
+        'notificationPreferences': preferences.toFirestore(),
+        'preferredBreakfastReminderTime': preferences.enabled
+            ? preferences.reminderTime
+            : null,
+      }, SetOptions(merge: true));
     } on FirebaseException catch (error) {
       try {
         await _localNotifications.applyPreferences(previous);
@@ -119,7 +115,8 @@ class NotificationSettingsService {
           'reminder-$weekday-${preferences.reminderMinutesSinceMidnight}',
           type: 'reminder',
           title: 'Breakfast reminder scheduled',
-          body: 'A reminder is set for ${_weekdayName(weekday)} '
+          body:
+              'A reminder is set for ${_weekdayName(weekday)} '
               'at ${preferences.reminderTime}.',
         );
       }
@@ -151,25 +148,26 @@ class NotificationSettingsService {
           .orderBy('createdAt', descending: true)
           .limit(limit)
           .get();
-      return snapshot.docs.map((document) {
-        final data = document.data();
-        if (data['type'] is! String ||
-            data['title'] is! String ||
-            data['body'] is! String) {
-          throw const NotificationSettingsException(
-            'A notification history record has an invalid format.',
-          );
-        }
-        final createdAt = data['createdAt'];
-        return NotificationHistoryRecord(
-          id: document.id,
-          type: data['type'] as String,
-          title: data['title'] as String,
-          body: data['body'] as String,
-          createdAt:
-              createdAt is Timestamp ? createdAt.toDate() : null,
-        );
-      }).toList(growable: false);
+      return snapshot.docs
+          .map((document) {
+            final data = document.data();
+            if (data['type'] is! String ||
+                data['title'] is! String ||
+                data['body'] is! String) {
+              throw const NotificationSettingsException(
+                'A notification history record has an invalid format.',
+              );
+            }
+            final createdAt = data['createdAt'];
+            return NotificationHistoryRecord(
+              id: document.id,
+              type: data['type'] as String,
+              title: data['title'] as String,
+              body: data['body'] as String,
+              createdAt: createdAt is Timestamp ? createdAt.toDate() : null,
+            );
+          })
+          .toList(growable: false);
     } on FirebaseException catch (error) {
       throw NotificationSettingsException(_messageFor(error.code));
     }
@@ -247,22 +245,22 @@ class NotificationSettingsService {
   }
 
   String _weekdayName(int weekday) => const [
-        'Monday',
-        'Tuesday',
-        'Wednesday',
-        'Thursday',
-        'Friday',
-        'Saturday',
-        'Sunday',
-      ][weekday - 1];
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ][weekday - 1];
 
   String _messageFor(String code) => switch (code) {
-        'permission-denied' =>
-          'Firebase rules prevented this notification operation.',
-        'unavailable' || 'network-request-failed' =>
-          'This operation needs a network connection. Try again when online.',
-        _ => 'We could not update notification settings. Please try again.',
-      };
+    'permission-denied' =>
+      'Firebase rules prevented this notification operation.',
+    'unavailable' || 'network-request-failed' =>
+      'This operation needs a network connection. Try again when online.',
+    _ => 'We could not update notification settings. Please try again.',
+  };
 }
 
 class NotificationSettingsException implements Exception {

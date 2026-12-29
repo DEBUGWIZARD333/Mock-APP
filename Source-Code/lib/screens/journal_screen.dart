@@ -14,11 +14,7 @@ import '../widgets/private_storage_image.dart';
 import '../widgets/status_message.dart';
 
 class JournalScreen extends StatefulWidget {
-  const JournalScreen({
-    this.initialDate,
-    this.journalService,
-    super.key,
-  });
+  const JournalScreen({this.initialDate, this.journalService, super.key});
 
   final DateTime? initialDate;
   final JournalService? journalService;
@@ -87,21 +83,21 @@ class _JournalScreenState extends State<JournalScreen> {
         entry: entry,
         initialDate: _filterDate,
         journalService: _journalService,
-        onSave: ({
-          required date,
-          required name,
-          required description,
-          required photo,
-          required removePhoto,
-        }) =>
-            _journalService.saveEntry(
-          date: date,
-          name: name,
-          description: description,
-          existing: entry,
-          photo: photo,
-          removePhoto: removePhoto,
-        ),
+        onSave:
+            ({
+              required date,
+              required name,
+              required description,
+              required photo,
+              required removePhoto,
+            }) => _journalService.saveEntry(
+              date: date,
+              name: name,
+              description: description,
+              existing: entry,
+              photo: photo,
+              removePhoto: removePhoto,
+            ),
       ),
     );
     if (saved == true) {
@@ -183,7 +179,7 @@ class _JournalScreenState extends State<JournalScreen> {
                           _filterDate == null
                               ? 'All dates'
                               : MaterialLocalizations.of(context)
-                                  .formatMediumDate(_filterDate!),
+                                    .formatMediumDate(_filterDate!),
                         ),
                       ),
                     ),
@@ -210,24 +206,24 @@ class _JournalScreenState extends State<JournalScreen> {
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : _errorMessage != null
-                        ? Center(
-                            child: OutlinedButton.icon(
-                              onPressed: _loadEntries,
-                              icon: const Icon(Icons.refresh_rounded),
-                              label: const Text('Try again'),
-                            ),
-                          )
-                        : _entries.isEmpty
-                        ? _buildEmptyState(context)
-                        : RefreshIndicator(
-                            onRefresh: _loadEntries,
-                            child: ListView.builder(
-                              padding: const EdgeInsets.all(AppSpacing.lg),
-                              itemCount: _entries.length,
-                              itemBuilder: (context, index) =>
-                                  _buildEntryCard(context, _entries[index]),
-                            ),
-                          ),
+                    ? Center(
+                        child: OutlinedButton.icon(
+                          onPressed: _loadEntries,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Try again'),
+                        ),
+                      )
+                    : _entries.isEmpty
+                    ? _buildEmptyState(context)
+                    : RefreshIndicator(
+                        onRefresh: _loadEntries,
+                        child: ListView.builder(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          itemCount: _entries.length,
+                          itemBuilder: (context, index) =>
+                              _buildEntryCard(context, _entries[index]),
+                        ),
+                      ),
               ),
             ],
           ),
@@ -350,11 +346,13 @@ class _JournalEditorDialog extends StatefulWidget {
 
 class _JournalEditorDialogState extends State<_JournalEditorDialog> {
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _nameController =
-      TextEditingController(text: widget.entry?.name ?? '');
+  late final TextEditingController _nameController = TextEditingController(
+    text: widget.entry?.name ?? '',
+  );
   late final TextEditingController _descriptionController =
       TextEditingController(text: widget.entry?.description ?? '');
-  late DateTime _date = widget.entry?.date ??
+  late DateTime _date =
+      widget.entry?.date ??
       widget.initialDate ??
       CalendarDate.fromDateTime(DateTime.now());
   XFile? _photo;
@@ -488,7 +486,9 @@ class _JournalEditorDialogState extends State<_JournalEditorDialog> {
               OutlinedButton.icon(
                 onPressed: _choosePhoto,
                 icon: const Icon(Icons.add_photo_alternate_outlined),
-                label: Text(localPhoto == null ? 'Add a photo' : 'Change photo'),
+                label: Text(
+                  localPhoto == null ? 'Add a photo' : 'Change photo',
+                ),
               ),
               if (localPhoto != null) ...[
                 const SizedBox(height: AppSpacing.sm),
@@ -518,8 +518,7 @@ class _JournalEditorDialogState extends State<_JournalEditorDialog> {
                   localPhoto == null &&
                   !_removeExistingPhoto)
                 TextButton.icon(
-                  onPressed: () =>
-                      setState(() => _removeExistingPhoto = true),
+                  onPressed: () => setState(() => _removeExistingPhoto = true),
                   icon: const Icon(Icons.delete_outline_rounded),
                   label: const Text('Remove photo'),
                 ),

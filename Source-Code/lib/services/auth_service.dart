@@ -6,18 +6,15 @@ import '../models/onboarding_preferences.dart';
 import 'firebase_service.dart';
 
 class AuthService {
-  AuthService({
-    FirebaseAuth? firebaseAuth,
-    FirebaseFirestore? firestore,
-  })  : _firebaseAuth = firebaseAuth,
-        _firestore = firestore;
+  AuthService({FirebaseAuth? firebaseAuth, FirebaseFirestore? firestore})
+    : _firebaseAuth = firebaseAuth,
+      _firestore = firestore;
 
   final FirebaseAuth? _firebaseAuth;
   final FirebaseFirestore? _firestore;
 
   FirebaseAuth get _auth => _firebaseAuth ?? FirebaseAuth.instance;
-  FirebaseFirestore get _database =>
-      _firestore ?? FirebaseFirestore.instance;
+  FirebaseFirestore get _database => _firestore ?? FirebaseFirestore.instance;
 
   bool get hasCurrentUser =>
       FirebaseService.isInitialized && _auth.currentUser != null;

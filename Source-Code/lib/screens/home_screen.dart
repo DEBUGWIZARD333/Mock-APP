@@ -116,11 +116,7 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                       const SizedBox(height: AppSpacing.lg),
                     ],
-                    _buildGreeting(
-                      context,
-                      name: snapshot.data,
-                      date: now,
-                    ),
+                    _buildGreeting(context, name: snapshot.data, date: now),
                     if (_showCelebration) ...[
                       const SizedBox(height: AppSpacing.lg),
                       _buildCelebrationCard(context, habit),
@@ -135,8 +131,7 @@ class _HomeScreenState extends State<HomeScreen>
                     _buildTodayCard(
                       context,
                       status: todayStatus,
-                      isLoading:
-                          habitProvider.isLoadingCurrentWeekEntries,
+                      isLoading: habitProvider.isLoadingCurrentWeekEntries,
                       isSubmitting: habitProvider.isSubmitting,
                       onComplete: _markBreakfastComplete,
                     ),
@@ -151,8 +146,7 @@ class _HomeScreenState extends State<HomeScreen>
                       now,
                       hasLoadedEntries:
                           habitProvider.hasLoadedCurrentWeekEntries,
-                      isLoading:
-                          habitProvider.isLoadingCurrentWeekEntries,
+                      isLoading: habitProvider.isLoadingCurrentWeekEntries,
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     Row(
@@ -210,10 +204,7 @@ class _HomeScreenState extends State<HomeScreen>
               scale: _celebrationScale,
               child: const CircleAvatar(
                 backgroundColor: DesignColors.green,
-                child: Icon(
-                  Icons.check_rounded,
-                  color: DesignColors.white,
-                ),
+                child: Icon(Icons.check_rounded, color: DesignColors.white),
               ),
             ),
             const SizedBox(width: AppSpacing.md),
@@ -386,23 +377,27 @@ class _HomeScreenState extends State<HomeScreen>
           Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
-            children: Achievement.milestones.map((achievement) {
-              final unlocked =
-                  achievement.isUnlocked(habitProvider.longestStreak);
-              return Chip(
-                avatar: Icon(
-                  unlocked ? Icons.verified_rounded : Icons.lock_outline,
-                  size: 16,
-                  color: unlocked
-                      ? DesignColors.green
-                      : DesignColors.mutedInk,
-                ),
-                label: Text('${achievement.days} days'),
-                visualDensity: VisualDensity.compact,
-                backgroundColor:
-                    unlocked ? DesignColors.softGreen : DesignColors.cream,
-              );
-            }).toList(growable: false),
+            children: Achievement.milestones
+                .map((achievement) {
+                  final unlocked = achievement.isUnlocked(
+                    habitProvider.longestStreak,
+                  );
+                  return Chip(
+                    avatar: Icon(
+                      unlocked ? Icons.verified_rounded : Icons.lock_outline,
+                      size: 16,
+                      color: unlocked
+                          ? DesignColors.green
+                          : DesignColors.mutedInk,
+                    ),
+                    label: Text('${achievement.days} days'),
+                    visualDensity: VisualDensity.compact,
+                    backgroundColor: unlocked
+                        ? DesignColors.softGreen
+                        : DesignColors.cream,
+                  );
+                })
+                .toList(growable: false),
           ),
         ],
       ),
@@ -464,7 +459,10 @@ class _HomeScreenState extends State<HomeScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text("TODAY'S BREAKFAST", style: theme.textTheme.labelLarge),
+                    Text(
+                      "TODAY'S BREAKFAST",
+                      style: theme.textTheme.labelLarge,
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       _statusMessage(status),
@@ -498,10 +496,10 @@ class _HomeScreenState extends State<HomeScreen>
               isLoading
                   ? "Checking today's entry..."
                   : isSubmitting
-                      ? 'Saving breakfast...'
-                      : isComplete
-                          ? 'Breakfast completed'
-                          : 'Mark breakfast complete',
+                  ? 'Saving breakfast...'
+                  : isComplete
+                  ? 'Breakfast completed'
+                  : 'Mark breakfast complete',
             ),
           ),
         ],
@@ -509,10 +507,7 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget _buildTodayEntryCard(
-    BuildContext context,
-    BreakfastEntry entry,
-  ) {
+  Widget _buildTodayEntryCard(BuildContext context, BreakfastEntry entry) {
     final theme = Theme.of(context);
     final time = TimeOfDay.fromDateTime(entry.completedAt.toLocal())
         .format(context);
@@ -558,10 +553,7 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  void _showTodayEntryDetails(
-    BuildContext context,
-    BreakfastEntry entry,
-  ) {
+  void _showTodayEntryDetails(BuildContext context, BreakfastEntry entry) {
     final time = TimeOfDay.fromDateTime(entry.completedAt.toLocal())
         .format(context);
 
@@ -637,9 +629,8 @@ class _HomeScreenState extends State<HomeScreen>
       );
     }
 
-    final weekStart = _dateOnly(date).subtract(
-      Duration(days: date.weekday - 1),
-    );
+    final weekStart = _dateOnly(date)
+        .subtract(Duration(days: date.weekday - 1));
     const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
     return AppCard(
@@ -681,10 +672,7 @@ class _HomeScreenState extends State<HomeScreen>
               final dayDate = weekStart.add(Duration(days: index));
               final status = habit.statusForDate(dayDate, today: date);
               final completed = status == DailyBreakfastStatus.completed;
-              final isToday = _isSameDay(
-                dayDate,
-                date,
-              );
+              final isToday = _isSameDay(dayDate, date);
 
               return Expanded(
                 child: Semantics(
@@ -754,9 +742,8 @@ class _HomeScreenState extends State<HomeScreen>
         const SizedBox(width: AppSpacing.xs),
         Text(
           DailyStatusPresentation.label(status),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: DailyStatusPresentation.color(status),
-              ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: DailyStatusPresentation.color(status)),
         ),
       ],
     );

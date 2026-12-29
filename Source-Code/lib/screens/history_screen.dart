@@ -8,10 +8,7 @@ import '../widgets/app_card.dart';
 import '../widgets/status_message.dart';
 
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({
-    this.trackingService,
-    super.key,
-  });
+  const HistoryScreen({this.trackingService, super.key});
 
   final BreakfastTrackingService? trackingService;
 
@@ -179,9 +176,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     'Completed at $time',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: DesignColors.mutedInk,
-                        ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: DesignColors.mutedInk),
                   ),
                 ],
               ),

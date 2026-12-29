@@ -73,11 +73,7 @@ class AppTheme {
         fontWeight: FontWeight.w600,
         height: 1.4,
       ),
-      bodyLarge: TextStyle(
-        color: DesignColors.ink,
-        fontSize: 16,
-        height: 1.5,
-      ),
+      bodyLarge: TextStyle(color: DesignColors.ink, fontSize: 16, height: 1.5),
       bodyMedium: TextStyle(
         color: DesignColors.ink,
         fontSize: 14,
@@ -188,10 +184,7 @@ class AppTheme {
         borderSide: const BorderSide(color: DesignColors.error, width: 2),
       ),
     ),
-    iconTheme: const IconThemeData(
-      color: DesignColors.green,
-      size: 24,
-    ),
+    iconTheme: const IconThemeData(color: DesignColors.green, size: 24),
     dividerTheme: const DividerThemeData(
       color: DesignColors.outline,
       thickness: 1,
@@ -201,16 +194,17 @@ class AppTheme {
 
   static final dark = ThemeData(
     useMaterial3: true,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: DesignColors.green,
-      brightness: Brightness.dark,
-    ).copyWith(
-      primary: const Color(0xFF8BC9A4),
-      onPrimary: const Color(0xFF123522),
-      surface: const Color(0xFF1B211D),
-      onSurface: const Color(0xFFE8EEE9),
-      error: const Color(0xFFFFB4AB),
-    ),
+    colorScheme:
+        ColorScheme.fromSeed(
+          seedColor: DesignColors.green,
+          brightness: Brightness.dark,
+        ).copyWith(
+          primary: const Color(0xFF8BC9A4),
+          onPrimary: const Color(0xFF123522),
+          surface: const Color(0xFF1B211D),
+          onSurface: const Color(0xFFE8EEE9),
+          error: const Color(0xFFFFB4AB),
+        ),
     scaffoldBackgroundColor: const Color(0xFF121713),
     appBarTheme: const AppBarTheme(
       backgroundColor: Color(0xFF121713),

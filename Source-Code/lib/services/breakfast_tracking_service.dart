@@ -10,29 +10,24 @@ class BreakfastTrackingService {
   BreakfastTrackingService({
     FirebaseAuth? firebaseAuth,
     FirebaseFirestore? firestore,
-  })  : _firebaseAuth = firebaseAuth,
-        _firestore = firestore;
+  }) : _firebaseAuth = firebaseAuth,
+       _firestore = firestore;
 
   final FirebaseAuth? _firebaseAuth;
   final FirebaseFirestore? _firestore;
 
   FirebaseAuth get _auth => _firebaseAuth ?? FirebaseAuth.instance;
-  FirebaseFirestore get _database =>
-      _firestore ?? FirebaseFirestore.instance;
+  FirebaseFirestore get _database => _firestore ?? FirebaseFirestore.instance;
 
   Future<List<BreakfastEntry>> getAllEntries() async {
     final user = _requireCurrentUser();
 
     try {
-      final snapshot = await _entryCollection(user.uid)
-          .orderBy('date')
-          .get();
+      final snapshot = await _entryCollection(user.uid).orderBy('date').get();
       return snapshot.docs
           .map(
-            (document) => _entryFromSnapshot(
-              document,
-              expectedUserId: user.uid,
-            ),
+            (document) =>
+                _entryFromSnapshot(document, expectedUserId: user.uid),
           )
           .toList(growable: false);
     } on FirebaseException catch (error) {
@@ -64,10 +59,8 @@ class BreakfastTrackingService {
       return BreakfastEntryPage(
         entries: documents
             .map(
-              (document) => _entryFromSnapshot(
-                document,
-                expectedUserId: user.uid,
-              ),
+              (document) =>
+                  _entryFromSnapshot(document, expectedUserId: user.uid),
             )
             .toList(growable: false),
         nextCursor: hasMore && documents.isNotEmpty
@@ -91,10 +84,8 @@ class BreakfastTrackingService {
       final snapshot = await entries.get();
       return snapshot.docs
           .map(
-            (document) => _entryFromSnapshot(
-              document,
-              expectedUserId: user.uid,
-            ),
+            (document) =>
+                _entryFromSnapshot(document, expectedUserId: user.uid),
           )
           .toList(growable: false);
     } on FirebaseException catch (error) {
@@ -204,23 +195,18 @@ class BreakfastTrackingService {
       'permission-denied' =>
         'Firestore rules prevented saving or loading your breakfast entry.',
       'unauthenticated' => 'Sign in before tracking your breakfast.',
-      'unavailable' =>
-        'Breakfast tracking is temporarily unavailable. Check your connection and try again.',
+      'unavailable' => 'Breakfast tracking is temporarily unavailable. Check your connection and try again.',
       _ => 'We could not save or load your breakfast entry. Please try again.',
     };
   }
 
-  DateTime _dateOnly(DateTime date) =>
-      CalendarDate.fromDateTime(date);
+  DateTime _dateOnly(DateTime date) => CalendarDate.fromDateTime(date);
 
   String _dateKey(DateTime date) => CalendarDate.key(date);
 }
 
 class BreakfastTrackingResult {
-  const BreakfastTrackingResult({
-    required this.entry,
-    required this.created,
-  });
+  const BreakfastTrackingResult({required this.entry, required this.created});
 
   final BreakfastEntry entry;
   final bool created;
@@ -233,10 +219,7 @@ class BreakfastEntryCursor {
 }
 
 class BreakfastEntryPage {
-  const BreakfastEntryPage({
-    required this.entries,
-    required this.nextCursor,
-  });
+  const BreakfastEntryPage({required this.entries, required this.nextCursor});
 
   final List<BreakfastEntry> entries;
   final BreakfastEntryCursor? nextCursor;

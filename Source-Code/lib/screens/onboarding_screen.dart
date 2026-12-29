@@ -69,15 +69,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final reminder = _reminderTime;
     final preferences = OnboardingPreferences(
       name: _nameController.text.trim(),
-      reminderMinutesSinceMidnight:
-          reminder == null ? null : reminder.hour * 60 + reminder.minute,
+      reminderMinutesSinceMidnight: reminder == null
+          ? null
+          : reminder.hour * 60 + reminder.minute,
       weeklyBreakfastGoal: _weeklyGoal,
     );
 
-    context.go(
-      createAccount ? '/register' : '/login',
-      extra: preferences,
-    );
+    context.go(createAccount ? '/register' : '/login', extra: preferences);
   }
 
   Widget _buildStep(BuildContext context) {
@@ -85,109 +83,106 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     return switch (_step) {
       0 => Form(
-          key: _nameFormKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'What should we call you?',
-                style: theme.textTheme.titleLarge,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'We\'ll use your name to personalize your breakfast journey.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: DesignColors.mutedInk,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              TextFormField(
-                key: const ValueKey('onboarding-name'),
-                controller: _nameController,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Your name',
-                  prefixIcon: Icon(Icons.person_outline),
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Enter your name to continue.';
-                  }
-                  return null;
-                },
-              ),
-            ],
-          ),
-        ),
-      1 => Column(
+        key: _nameFormKey,
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'When do you usually eat breakfast?',
-              style: theme.textTheme.titleLarge,
-            ),
+            Text('What should we call you?', style: theme.textTheme.titleLarge),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Choose a local time for your daily reminder. You can skip this '
-              'and set it later.',
+              'We\'ll use your name to personalize your breakfast journey.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: DesignColors.mutedInk,
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
-            OutlinedButton.icon(
-              onPressed: _pickReminderTime,
-              icon: const Icon(Icons.alarm_outlined),
-              label: Text(
-                _reminderTime?.format(context) ?? 'Choose a reminder time',
+            TextFormField(
+              key: const ValueKey('onboarding-name'),
+              controller: _nameController,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'Your name',
+                prefixIcon: Icon(Icons.person_outline),
               ),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Enter your name to continue.';
+                }
+                return null;
+              },
             ),
           ],
         ),
+      ),
+      1 => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'When do you usually eat breakfast?',
+            style: theme.textTheme.titleLarge,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Choose a local time for your daily reminder. You can skip this '
+            'and set it later.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: DesignColors.mutedInk,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          OutlinedButton.icon(
+            onPressed: _pickReminderTime,
+            icon: const Icon(Icons.alarm_outlined),
+            label: Text(
+              _reminderTime?.format(context) ?? 'Choose a reminder time',
+            ),
+          ),
+        ],
+      ),
       _ => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Set a weekly breakfast goal',
+            style: theme.textTheme.titleLarge,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'How many breakfasts would you like to have each week?',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: DesignColors.mutedInk,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: List.generate(7, (index) {
+              final days = index + 1;
+              return ChoiceChip(
+                label: Text('$days ${days == 1 ? 'day' : 'days'}'),
+                selected: _weeklyGoal == days,
+                onSelected: (_) {
+                  setState(() {
+                    _weeklyGoal = days;
+                    _goalSkipped = false;
+                  });
+                },
+              );
+            }),
+          ),
+          if (_goalSkipped) ...[
+            const SizedBox(height: AppSpacing.md),
             Text(
-              'Set a weekly breakfast goal',
-              style: theme.textTheme.titleLarge,
+              'No weekly goal selected. You can set one later.',
+              style: theme.textTheme.bodySmall,
+              textAlign: TextAlign.center,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'How many breakfasts would you like to have each week?',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: DesignColors.mutedInk,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: List.generate(7, (index) {
-                final days = index + 1;
-                return ChoiceChip(
-                  label: Text('$days ${days == 1 ? 'day' : 'days'}'),
-                  selected: _weeklyGoal == days,
-                  onSelected: (_) {
-                    setState(() {
-                      _weeklyGoal = days;
-                      _goalSkipped = false;
-                    });
-                  },
-                );
-              }),
-            ),
-            if (_goalSkipped) ...[
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'No weekly goal selected. You can set one later.',
-                style: theme.textTheme.bodySmall,
-                textAlign: TextAlign.center,
-              ),
-            ],
           ],
-        ),
+        ],
+      ),
     };
   }
 
@@ -254,10 +249,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: const Text('Skip this step'),
                     ),
                 ] else ...[
-                  TextButton(
-                    onPressed: _goBack,
-                    child: const Text('Back'),
-                  ),
+                  TextButton(onPressed: _goBack, child: const Text('Back')),
                   TextButton(
                     onPressed: _goalSkipped
                         ? null

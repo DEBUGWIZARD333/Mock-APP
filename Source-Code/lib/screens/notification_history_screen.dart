@@ -19,8 +19,7 @@ class NotificationHistoryScreen extends StatefulWidget {
       _NotificationHistoryScreenState();
 }
 
-class _NotificationHistoryScreenState
-    extends State<NotificationHistoryScreen> {
+class _NotificationHistoryScreenState extends State<NotificationHistoryScreen> {
   late final NotificationSettingsService _service =
       widget.notificationSettingsService ?? NotificationSettingsService();
   List<NotificationHistoryRecord> _records = [];
@@ -62,7 +61,9 @@ class _NotificationHistoryScreenState
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Clear notification history?'),
-        content: const Text('This permanently removes your notification history.'),
+        content: const Text(
+          'This permanently removes your notification history.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -138,10 +139,7 @@ class _NotificationHistoryScreenState
     );
   }
 
-  Widget _buildRecord(
-    BuildContext context,
-    NotificationHistoryRecord record,
-  ) {
+  Widget _buildRecord(BuildContext context, NotificationHistoryRecord record) {
     final isAchievement = record.type == 'achievement';
     final createdAt = record.createdAt;
     return Padding(

@@ -3,11 +3,7 @@ import 'package:flutter/material.dart';
 import '../utilities/design_tokens.dart';
 
 class AppCard extends StatelessWidget {
-  const AppCard({
-    required this.child,
-    this.padding,
-    super.key,
-  });
+  const AppCard({required this.child, this.padding, super.key});
 
   final Widget child;
   final EdgeInsetsGeometry? padding;

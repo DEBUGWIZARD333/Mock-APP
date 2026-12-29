@@ -11,11 +11,8 @@ class StreakSummary {
     Iterable<DateTime> completionDates, {
     required DateTime today,
   }) {
-    final dates = completionDates
-        .map(CalendarDate.fromDateTime)
-        .toSet()
-        .toList()
-      ..sort();
+    final dates =
+        completionDates.map(CalendarDate.fromDateTime).toSet().toList()..sort();
     final completed = dates.toSet();
     final localToday = CalendarDate.fromDateTime(today);
     var currentStreak = 0;
@@ -32,8 +29,8 @@ class StreakSummary {
     var runningStreak = 0;
     DateTime? previousDate;
     for (final date in dates) {
-      runningStreak = previousDate != null &&
-              date.difference(previousDate).inDays == 1
+      runningStreak =
+          previousDate != null && date.difference(previousDate).inDays == 1
           ? runningStreak + 1
           : 1;
       if (runningStreak > longestStreak) {

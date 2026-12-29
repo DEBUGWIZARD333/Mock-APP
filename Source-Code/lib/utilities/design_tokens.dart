@@ -31,10 +31,6 @@ abstract final class AppRadii {
 
 abstract final class AppShadows {
   static const card = [
-    BoxShadow(
-      color: Color(0x140E3824),
-      blurRadius: 24,
-      offset: Offset(0, 8),
-    ),
+    BoxShadow(color: Color(0x140E3824), blurRadius: 24, offset: Offset(0, 8)),
   ];
 }

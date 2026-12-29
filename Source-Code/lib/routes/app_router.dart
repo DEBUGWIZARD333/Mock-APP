@@ -57,9 +57,8 @@ GoRouter createAppRouter({AuthService? authService}) {
       GoRoute(
         path: '/splash',
         name: 'splash',
-        builder: (context, state) => SplashScreen(
-          isAuthenticated: auth.isAuthenticated,
-        ),
+        builder: (context, state) =>
+            SplashScreen(isAuthenticated: auth.isAuthenticated),
       ),
       GoRoute(
         path: '/login',

@@ -48,11 +48,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       );
       if (_selectedDate.year != _visibleMonth.year ||
           _selectedDate.month != _visibleMonth.month) {
-        _selectedDate = DateTime(
-          _visibleMonth.year,
-          _visibleMonth.month,
-          1,
-        );
+        _selectedDate = DateTime(_visibleMonth.year, _visibleMonth.month, 1);
       }
     });
   }
@@ -82,111 +78,124 @@ class _CalendarScreenState extends State<CalendarScreen> {
           constraints: const BoxConstraints(maxWidth: 620),
           child: !provider.hasLoadedCompletionHistory
               ? provider.isLoadingCompletionHistory ||
-                      provider.errorMessage == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            StatusMessage(
-                              message: provider.errorMessage!,
-                              isError: true,
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            OutlinedButton.icon(
-                              onPressed: () => provider.loadCompletionHistory(),
-                              icon: const Icon(Icons.refresh_rounded),
-                              label: const Text('Try again'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-              : ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            children: [
-              if (provider.errorMessage case final message?) ...[
-                StatusMessage(message: message, isError: true),
-                const SizedBox(height: AppSpacing.md),
-              ],
-              AppCard(
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          onPressed: () => _changeMonth(-1),
-                          tooltip: 'Previous month',
-                          icon: const Icon(Icons.chevron_left_rounded),
-                        ),
-                        Expanded(
-                          child: Text(
-                            MaterialLocalizations.of(context)
-                                .formatMonthYear(_visibleMonth),
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.titleLarge,
+                        provider.errorMessage == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              StatusMessage(
+                                message: provider.errorMessage!,
+                                isError: true,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              OutlinedButton.icon(
+                                onPressed: () =>
+                                    provider.loadCompletionHistory(),
+                                icon: const Icon(Icons.refresh_rounded),
+                                label: const Text('Try again'),
+                              ),
+                            ],
                           ),
                         ),
-                        IconButton(
-                          onPressed: () => _changeMonth(1),
-                          tooltip: 'Next month',
-                          icon: const Icon(Icons.chevron_right_rounded),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _buildWeekdayLabels(context),
-                    const SizedBox(height: AppSpacing.sm),
-                    _buildMonthGrid(
-                      context,
-                      dayCount: dayCount,
-                      today: today,
-                      completedDates: completedDates,
+                      )
+              : ListView(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  children: [
+                    if (provider.errorMessage case final message?) ...[
+                      StatusMessage(message: message, isError: true),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+                    AppCard(
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              IconButton(
+                                onPressed: () => _changeMonth(-1),
+                                tooltip: 'Previous month',
+                                icon: const Icon(Icons.chevron_left_rounded),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  MaterialLocalizations.of(context)
+                                      .formatMonthYear(_visibleMonth),
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.titleLarge,
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: () => _changeMonth(1),
+                                tooltip: 'Next month',
+                                icon: const Icon(Icons.chevron_right_rounded),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          _buildWeekdayLabels(context),
+                          const SizedBox(height: AppSpacing.sm),
+                          _buildMonthGrid(
+                            context,
+                            dayCount: dayCount,
+                            today: today,
+                            completedDates: completedDates,
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          _buildLegend(context),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    _buildLegend(context),
+                    AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Monthly summary',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Wrap(
+                            spacing: AppSpacing.xl,
+                            runSpacing: AppSpacing.md,
+                            children: [
+                              _summaryValue(
+                                context,
+                                'Completed',
+                                summary.completedDays,
+                              ),
+                              _summaryValue(
+                                context,
+                                'Missed',
+                                summary.missedDays,
+                              ),
+                              _summaryValue(
+                                context,
+                                'Pending',
+                                summary.pendingDays,
+                              ),
+                              _summaryValue(
+                                context,
+                                'Consistency',
+                                '${(summary.consistency * 100).round()}%',
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    _buildSelectedDateDetails(
+                      context,
+                      today: today,
+                      completedDates: completedDates,
+                      entry: _entryForDate(entries, _selectedDate),
+                      historyLoaded: true,
+                    ),
                   ],
                 ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Monthly summary',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Wrap(
-                      spacing: AppSpacing.xl,
-                      runSpacing: AppSpacing.md,
-                      children: [
-                        _summaryValue(context, 'Completed', summary.completedDays),
-                        _summaryValue(context, 'Missed', summary.missedDays),
-                        _summaryValue(context, 'Pending', summary.pendingDays),
-                        _summaryValue(
-                          context,
-                          'Consistency',
-                          '${(summary.consistency * 100).round()}%',
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              _buildSelectedDateDetails(
-                context,
-                today: today,
-                completedDates: completedDates,
-                entry: _entryForDate(entries, _selectedDate),
-                historyLoaded: true,
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -201,9 +210,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
               child: Center(
                 child: Text(
                   label,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: DesignColors.mutedInk,
-                      ),
+                  style: Theme.of(context).textTheme.labelMedium
+                      ?.copyWith(color: DesignColors.mutedInk),
                 ),
               ),
             ),
@@ -247,7 +255,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
         return Semantics(
           button: true,
           selected: isSelected,
-          label: '${MaterialLocalizations.of(context).formatMediumDate(date)}: '
+          label:
+              '${MaterialLocalizations.of(context).formatMediumDate(date)}: '
               '${DailyStatusPresentation.label(status)}',
           child: Tooltip(
             message: DailyStatusPresentation.label(status),
@@ -261,9 +270,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       ? DailyStatusPresentation.background(status)
                       : Colors.transparent,
                   border: Border.all(
-                    color: isSelected || isToday
-                        ? color
-                        : Colors.transparent,
+                    color: isSelected || isToday ? color : Colors.transparent,
                     width: isToday ? 2 : 1,
                   ),
                 ),
@@ -323,8 +330,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }) {
     final status = _statusFor(_selectedDate, today, completedDates);
     final label = DailyStatusPresentation.label(status);
-    final formattedDate =
-        MaterialLocalizations.of(context).formatFullDate(_selectedDate);
+    final formattedDate = MaterialLocalizations.of(context)
+        .formatFullDate(_selectedDate);
     final completedAt = entry?.completedAt.toLocal();
 
     return AppCard(
@@ -342,9 +349,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
               const SizedBox(width: AppSpacing.sm),
               Text(
                 label,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: DailyStatusPresentation.color(status),
-                    ),
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(color: DailyStatusPresentation.color(status)),
               ),
             ],
           ),
@@ -387,17 +393,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
     )) {
       return DailyBreakfastStatus.completed;
     }
-    return CalendarDate.fromDateTime(date).isBefore(
-      CalendarDate.fromDateTime(today),
-    )
+    return CalendarDate.fromDateTime(date)
+            .isBefore(CalendarDate.fromDateTime(today))
         ? DailyBreakfastStatus.missed
         : DailyBreakfastStatus.pending;
   }
 
-  BreakfastEntry? _entryForDate(
-    List<BreakfastEntry> entries,
-    DateTime date,
-  ) {
+  BreakfastEntry? _entryForDate(List<BreakfastEntry> entries, DateTime date) {
     for (final entry in entries) {
       if (CalendarDate.fromDateTime(entry.date) ==
           CalendarDate.fromDateTime(date)) {

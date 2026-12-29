@@ -38,9 +38,8 @@ class StreakCard extends StatelessWidget {
             habit.completedToday
                 ? 'Nice work today!'
                 : 'Keep your morning ritual going',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: DesignColors.mutedInk,
-                ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: DesignColors.mutedInk),
             textAlign: TextAlign.center,
           ),
         ],

@@ -24,9 +24,7 @@ class BreakfastHabitStreakApp extends StatefulWidget {
 }
 
 class _BreakfastHabitStreakAppState extends State<BreakfastHabitStreakApp> {
-  late final _router = createAppRouter(
-    authService: widget.authService,
-  );
+  late final _router = createAppRouter(authService: widget.authService);
 
   @override
   void dispose() {
@@ -39,13 +37,10 @@ class _BreakfastHabitStreakAppState extends State<BreakfastHabitStreakApp> {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => HabitProvider(
-            trackingService: widget.breakfastTrackingService,
-          ),
+          create: (_) =>
+              HabitProvider(trackingService: widget.breakfastTrackingService),
         ),
-        ChangeNotifierProvider(
-          create: (_) => AppThemeController()..load(),
-        ),
+        ChangeNotifierProvider(create: (_) => AppThemeController()..load()),
       ],
       child: Consumer<AppThemeController>(
         builder: (context, themeController, child) => MaterialApp.router(

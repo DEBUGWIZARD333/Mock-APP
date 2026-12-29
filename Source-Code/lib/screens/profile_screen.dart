@@ -16,11 +16,7 @@ import '../widgets/private_storage_image.dart';
 import '../widgets/status_message.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({
-    this.authService,
-    this.profileService,
-    super.key,
-  });
+  const ProfileScreen({this.authService, this.profileService, super.key});
 
   final AuthService? authService;
   final ProfileService? profileService;
@@ -173,9 +169,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             : 'We could not sign you out. Please try again.',
       );
     } on PlatformException catch (error) {
-      _showError(
-        'Your reminders could not be cancelled: ${error.message}',
-      );
+      _showError('Your reminders could not be cancelled: ${error.message}');
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
@@ -309,10 +303,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                           Text(
                             _profile?.email ?? '',
-                            style:
-                                Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                      color: DesignColors.mutedInk,
-                                    ),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: DesignColors.mutedInk),
                           ),
                           if (_profile?.joinedAt case final joinedAt?) ...[
                             const SizedBox(height: AppSpacing.xs),
@@ -437,7 +429,8 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final canDelete = _confirmationController.text == 'DELETE' &&
+    final canDelete =
+        _confirmationController.text == 'DELETE' &&
         _passwordController.text.isNotEmpty;
 
     return AlertDialog(

@@ -15,10 +15,9 @@ class HabitProvider extends ChangeNotifier {
   HabitProvider({
     BreakfastTrackingService? trackingService,
     NotificationSettingsService? notificationService,
-  })
-      : _trackingService = trackingService ?? BreakfastTrackingService(),
-        _notificationService =
-            notificationService ?? NotificationSettingsService() {
+  }) : _trackingService = trackingService ?? BreakfastTrackingService(),
+       _notificationService =
+           notificationService ?? NotificationSettingsService() {
     _lastObservedLocalDate = CalendarDate.fromDateTime(DateTime.now());
     _scheduleNextLocalDayRefresh();
   }
@@ -53,8 +52,7 @@ class HabitProvider extends ChangeNotifier {
   int get longestStreak => _streakSummary.longest;
   int get totalCompletedDays => _streakSummary.totalCompletedDays;
   List<Achievement> get achievements => Achievement.milestones;
-  Achievement? get nextAchievement =>
-      Achievement.nextFor(longestStreak);
+  Achievement? get nextAchievement => Achievement.nextFor(longestStreak);
   double get nextAchievementProgress {
     final achievement = nextAchievement;
     if (achievement == null) {
@@ -80,9 +78,8 @@ class HabitProvider extends ChangeNotifier {
     final weekStart = today.subtract(Duration(days: today.weekday - 1));
     final weeklyCompletionDays = List<bool>.generate(
       7,
-      (index) => _completionDates.contains(
-        weekStart.add(Duration(days: index)),
-      ),
+      (index) =>
+          _completionDates.contains(weekStart.add(Duration(days: index))),
       growable: false,
     );
 
@@ -235,8 +232,7 @@ class HabitProvider extends ChangeNotifier {
   Future<void> _recordNewAchievements(int previousLongest, int longest) async {
     _notificationErrorMessage = null;
     for (final achievement in Achievement.milestones) {
-      if (previousLongest >= achievement.days ||
-          longest < achievement.days) {
+      if (previousLongest >= achievement.days || longest < achievement.days) {
         continue;
       }
       try {

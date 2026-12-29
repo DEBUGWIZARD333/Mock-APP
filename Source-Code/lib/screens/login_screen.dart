@@ -8,11 +8,7 @@ import '../utilities/design_tokens.dart';
 import '../widgets/status_message.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({
-    this.authService,
-    this.onboardingPreferences,
-    super.key,
-  });
+  const LoginScreen({this.authService, this.onboardingPreferences, super.key});
 
   final AuthService? authService;
   final OnboardingPreferences? onboardingPreferences;
@@ -65,9 +61,8 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Welcome back.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Welcome back.')));
       context.go('/home');
     } on FirebaseNotConfiguredException {
       _showError(
@@ -95,8 +90,9 @@ class _LoginScreenState extends State<LoginScreen> {
       'unavailable' =>
         'You are signed in, but your preferences could not be saved because '
             'the service is unavailable. Continue to the app and try again later.',
-      _ => 'You are signed in, but we could not save your onboarding '
-          'preferences. Continue to the app and contact support.',
+      _ =>
+        'You are signed in, but we could not save your onboarding '
+            'preferences. Continue to the app and contact support.',
     };
   }
 
@@ -140,10 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'Welcome back',
-                    style: theme.textTheme.headlineMedium,
-                  ),
+                  Text('Welcome back', style: theme.textTheme.headlineMedium),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Pick up where your morning routine left off.',

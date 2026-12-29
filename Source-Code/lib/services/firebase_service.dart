@@ -8,13 +8,16 @@ class FirebaseService {
 
   static const _apiKey = String.fromEnvironment('FIREBASE_API_KEY');
   static const _projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
-  static const _messagingSenderId =
-      String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID');
-  static const _androidAppId =
-      String.fromEnvironment('FIREBASE_ANDROID_APP_ID');
+  static const _messagingSenderId = String.fromEnvironment(
+    'FIREBASE_MESSAGING_SENDER_ID',
+  );
+  static const _androidAppId = String.fromEnvironment(
+    'FIREBASE_ANDROID_APP_ID',
+  );
   static const _iosAppId = String.fromEnvironment('FIREBASE_IOS_APP_ID');
-  static const _storageBucket =
-      String.fromEnvironment('FIREBASE_STORAGE_BUCKET');
+  static const _storageBucket = String.fromEnvironment(
+    'FIREBASE_STORAGE_BUCKET',
+  );
 
   static Future<void> initialize() async {
     final appId = switch (defaultTargetPlatform) {

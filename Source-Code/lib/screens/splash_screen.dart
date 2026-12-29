@@ -5,10 +5,7 @@ import '../services/auth_service.dart';
 import '../utilities/design_tokens.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({
-    this.isAuthenticated,
-    super.key,
-  });
+  const SplashScreen({this.isAuthenticated, super.key});
 
   final Future<bool> Function()? isAuthenticated;
 
@@ -30,22 +27,18 @@ class _SplashScreenState extends State<SplashScreen>
       vsync: this,
       duration: const Duration(milliseconds: 1400),
     );
-    _logoScale = Tween<double>(begin: 0.72, end: 1).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
-    );
-    _fadeIn = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutCubic,
-    );
-    _contentSlide = Tween<Offset>(
-      begin: const Offset(0, 0.12),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.15, 1, curve: Curves.easeOutCubic),
-      ),
-    );
+    _logoScale = Tween<double>(
+      begin: 0.72,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
+    _fadeIn = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+    _contentSlide =
+        Tween<Offset>(begin: const Offset(0, 0.12), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: const Interval(0.15, 1, curve: Curves.easeOutCubic),
+          ),
+        );
     _controller.forward();
     _navigateAfterStartup();
   }
@@ -119,9 +112,8 @@ class _SplashScreenState extends State<SplashScreen>
                       const SizedBox(height: AppSpacing.sm),
                       Text(
                         'Build Healthy Morning Habits',
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              color: DesignColors.mutedInk,
-                            ),
+                        style: Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(color: DesignColors.mutedInk),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: AppSpacing.xxxl),

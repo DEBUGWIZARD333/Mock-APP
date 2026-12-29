@@ -39,9 +39,8 @@ class DestinationScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     description,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: DesignColors.mutedInk,
-                        ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: DesignColors.mutedInk),
                     textAlign: TextAlign.center,
                   ),
                 ],

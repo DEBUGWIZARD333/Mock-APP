@@ -21,15 +21,12 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('calculates streaks by calendar day across DST boundaries', () {
-    final summary = StreakSummary.fromCompletionDates(
-      [
-        DateTime(2024, 3, 9, 23, 45),
-        DateTime.utc(2024, 3, 10),
-        DateTime(2024, 3, 11, 5),
-        DateTime.utc(2024, 3, 11),
-      ],
-      today: DateTime(2024, 3, 11, 23, 59),
-    );
+    final summary = StreakSummary.fromCompletionDates([
+      DateTime(2024, 3, 9, 23, 45),
+      DateTime.utc(2024, 3, 10),
+      DateTime(2024, 3, 11, 5),
+      DateTime.utc(2024, 3, 11),
+    ], today: DateTime(2024, 3, 11, 23, 59));
 
     expect(summary.current, 3);
     expect(summary.longest, 3);
@@ -60,17 +57,14 @@ void main() {
     expect(preferences.enabled, isTrue);
     expect(preferences.reminderTime, '07:30');
     expect(preferences.weekdays, [1, 3, 5]);
-    expect(
-      NotificationPreferences.fromFirestore(null).enabled,
-      isFalse,
-    );
+    expect(NotificationPreferences.fromFirestore(null).enabled, isFalse);
   });
 
   test('resets a streak after a missed day and unlocks milestones', () {
-    final summary = StreakSummary.fromCompletionDates(
-      [DateTime(2024, 3, 9), DateTime(2024, 3, 11)],
-      today: DateTime(2024, 3, 11),
-    );
+    final summary = StreakSummary.fromCompletionDates([
+      DateTime(2024, 3, 9),
+      DateTime(2024, 3, 11),
+    ], today: DateTime(2024, 3, 11));
 
     expect(summary.current, 1);
     expect(summary.longest, 1);
@@ -93,17 +87,11 @@ void main() {
       DailyBreakfastStatus.completed,
     );
     expect(
-      habit.statusForDate(
-        DateTime(2026, 12, 28),
-        today: today,
-      ),
+      habit.statusForDate(DateTime(2026, 12, 28), today: today),
       DailyBreakfastStatus.missed,
     );
     expect(
-      habit.statusForDate(
-        DateTime(2026, 12, 30),
-        today: today,
-      ),
+      habit.statusForDate(DateTime(2026, 12, 30), today: today),
       DailyBreakfastStatus.pending,
     );
   });
@@ -121,12 +109,14 @@ void main() {
       'weeklyBreakfastGoal': 5,
       'onboardingCompleted': true,
     });
-    final skippedPreferences =
-        const OnboardingPreferences(name: 'Sam').toFirestore();
+    final skippedPreferences = const OnboardingPreferences(name: 'Sam')
+        .toFirestore();
     expect(skippedPreferences['preferredBreakfastReminderTime'], isNull);
   });
 
-  testWidgets('signs in, navigates between tabs, and signs out', (tester) async {
+  testWidgets('signs in, navigates between tabs, and signs out', (
+    tester,
+  ) async {
     final authService = _FakeAuthService();
     final trackingService = _FakeBreakfastTrackingService();
     await _showUnauthenticatedStartup(
@@ -170,10 +160,7 @@ void main() {
     );
     expect(authService.lastOnboardingPreferences?.weeklyBreakfastGoal, isNull);
     expect(find.text('0 days in a row'), findsOneWidget);
-    expect(
-      find.text('Pending - enjoy breakfast when ready.'),
-      findsOneWidget,
-    );
+    expect(find.text('Pending - enjoy breakfast when ready.'), findsOneWidget);
     expect(find.text('0 of 7'), findsOneWidget);
     expect(find.text('Longest streak'), findsOneWidget);
     expect(find.text('Completion rate'), findsOneWidget);
@@ -246,9 +233,7 @@ void main() {
 
     expect(
       tester
-          .widget<TextFormField>(
-            find.byKey(const ValueKey('register-name')),
-          )
+          .widget<TextFormField>(find.byKey(const ValueKey('register-name')))
           .controller
           ?.text,
       'Sam Lee',
@@ -372,76 +357,68 @@ void main() {
     expect(find.text('Breakfast completed!'), findsNothing);
   });
 
-  testWidgets(
-    'routes an authenticated user from splash to Home',
-    (tester) async {
-      final authService = _FakeAuthService(signedIn: true);
-      await tester.pumpWidget(
-        BreakfastHabitStreakApp(
-          authService: authService,
-          breakfastTrackingService: _FakeBreakfastTrackingService(),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 2300));
-      await tester.pumpAndSettle();
+  testWidgets('routes an authenticated user from splash to Home', (
+    tester,
+  ) async {
+    final authService = _FakeAuthService(signedIn: true);
+    await tester.pumpWidget(
+      BreakfastHabitStreakApp(
+        authService: authService,
+        breakfastTrackingService: _FakeBreakfastTrackingService(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 2300));
+    await tester.pumpAndSettle();
 
-      expect(find.text('Breakfast Habit Streak'), findsOneWidget);
-      expect(find.byType(NavigationBar), findsOneWidget);
-    },
-  );
+    expect(find.text('Breakfast Habit Streak'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
 
-  testWidgets(
-    'validates registration and toggles password visibility',
-    (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: RegisterScreen()),
-      );
+  testWidgets('validates registration and toggles password visibility', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: RegisterScreen()));
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
-      await tester.pump();
-      expect(find.text('Enter your name.'), findsOneWidget);
-      expect(find.text('Enter a valid email address.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
+    await tester.pump();
+    expect(find.text('Enter your name.'), findsOneWidget);
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
 
-      await tester.enterText(
-        find.byKey(const ValueKey('register-name')),
-        'Sam Lee',
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey('register-email')),
-        'sam@example.com',
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey('register-password')),
-        'breakfast123',
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey('register-confirm-password')),
-        'different123',
-      );
-      await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
-      await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('register-name')),
+      'Sam Lee',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('register-email')),
+      'sam@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('register-password')),
+      'breakfast123',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('register-confirm-password')),
+      'different123',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
+    await tester.pump();
 
-      expect(find.text('Passwords do not match.'), findsOneWidget);
-      await tester.tap(find.byTooltip('Show password'));
-      await tester.pump();
-      expect(
-        tester.widget<TextFormField>(
-          find.byKey(const ValueKey('register-password')),
-        ).obscureText,
-        isFalse,
-      );
-    },
-  );
+    expect(find.text('Passwords do not match.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pump();
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('register-password')),
+          )
+          .obscureText,
+      isFalse,
+    );
+  });
 }
 
-Future<void> _enterOnboardingName(
-  WidgetTester tester,
-  String name,
-) async {
-  await tester.enterText(
-    find.byKey(const ValueKey('onboarding-name')),
-    name,
-  );
+Future<void> _enterOnboardingName(WidgetTester tester, String name) async {
+  await tester.enterText(find.byKey(const ValueKey('onboarding-name')), name);
 }
 
 Future<void> _showUnauthenticatedStartup(
@@ -519,16 +496,16 @@ class _FakeBreakfastTrackingService extends BreakfastTrackingService {
 
   @override
   Future<List<BreakfastEntry>> getAllEntries() async => [
-        ...entries,
-        if (todayEntry case final entry?)
-          if (!entries.any(
-            (existing) =>
-                existing.date.year == entry.date.year &&
-                existing.date.month == entry.date.month &&
-                existing.date.day == entry.date.day,
-          ))
-            entry,
-      ];
+    ...entries,
+    if (todayEntry case final entry?)
+      if (!entries.any(
+        (existing) =>
+            existing.date.year == entry.date.year &&
+            existing.date.month == entry.date.month &&
+            existing.date.day == entry.date.day,
+      ))
+        entry,
+  ];
 
   @override
   Future<List<BreakfastEntry>> getCurrentWeekEntries() async =>

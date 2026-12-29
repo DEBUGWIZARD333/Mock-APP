@@ -77,7 +77,9 @@ class TipsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              ..._categories.map((category) => _buildCategory(context, category)),
+              ..._categories.map(
+                (category) => _buildCategory(context, category),
+              ),
             ],
           ),
         ),

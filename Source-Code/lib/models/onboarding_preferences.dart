@@ -14,7 +14,7 @@ class OnboardingPreferences {
     final reminderTime = reminderMinutes == null
         ? null
         : '${(reminderMinutes ~/ 60).toString().padLeft(2, '0')}:'
-            '${(reminderMinutes % 60).toString().padLeft(2, '0')}';
+              '${(reminderMinutes % 60).toString().padLeft(2, '0')}';
 
     return {
       'name': (nameOverride ?? name).trim(),

@@ -1,8 +1,4 @@
-enum DailyBreakfastStatus {
-  completed,
-  missed,
-  pending,
-}
+enum DailyBreakfastStatus { completed, missed, pending }
 
 class Habit {
   const Habit({
@@ -23,10 +19,7 @@ class Habit {
   final List<bool> weeklyCompletionDays;
   final List<DateTime> completedDates;
 
-  DailyBreakfastStatus statusForDate(
-    DateTime date, {
-    DateTime? today,
-  }) {
+  DailyBreakfastStatus statusForDate(DateTime date, {DateTime? today}) {
     final target = _dateOnly(date);
     final localToday = _dateOnly(today ?? DateTime.now());
 

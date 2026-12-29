@@ -75,15 +75,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _errorMessage = null;
     });
     try {
-      await _notificationService.savePreferences(
-        updated,
-        previous: previous,
-      );
+      await _notificationService.savePreferences(updated, previous: previous);
       if (mounted) {
         setState(() => _preferences = updated);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Settings saved.')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Settings saved.')));
       }
     } on NotificationSettingsException catch (error) {
       if (mounted) {
@@ -160,10 +156,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _showInformation(
-    String title,
-    List<String> paragraphs,
-  ) async {
+  Future<void> _showInformation(String title, List<String> paragraphs) async {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
@@ -232,21 +225,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               onChanged: _isSaving
                                   ? null
                                   : (enabled) => _savePreferences(
-                                        NotificationPreferences(
-                                          enabled: enabled,
-                                          reminderMinutesSinceMidnight: preferences
-                                              .reminderMinutesSinceMidnight,
-                                          weekdays: preferences.weekdays,
-                                        ),
+                                      NotificationPreferences(
+                                        enabled: enabled,
+                                        reminderMinutesSinceMidnight:
+                                            preferences
+                                                .reminderMinutesSinceMidnight,
+                                        weekdays: preferences.weekdays,
                                       ),
+                                    ),
                             ),
                             ListTile(
                               contentPadding: EdgeInsets.zero,
                               leading: const Icon(Icons.schedule_rounded),
                               title: const Text('Reminder time'),
                               subtitle: Text(preferences.reminderTime),
-                              trailing:
-                                  const Icon(Icons.chevron_right_rounded),
+                              trailing: const Icon(Icons.chevron_right_rounded),
                               onTap: _isSaving ? null : _pickReminderTime,
                             ),
                             Text(
@@ -258,8 +251,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               spacing: AppSpacing.xs,
                               children: List.generate(7, (index) {
                                 final weekday = index + 1;
-                                final selected =
-                                    preferences.weekdays.contains(weekday);
+                                final selected = preferences.weekdays.contains(
+                                  weekday,
+                                );
                                 return FilterChip(
                                   label: Text(_weekdayLabel(weekday)),
                                   selected: selected,
@@ -310,8 +304,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           const SizedBox(height: AppSpacing.sm),
                           DropdownButtonFormField<ThemeMode>(
                             value: themeController.themeMode,
-                            decoration:
-                                const InputDecoration(labelText: 'Theme'),
+                            decoration: const InputDecoration(
+                              labelText: 'Theme',
+                            ),
                             items: const [
                               DropdownMenuItem(
                                 value: ThemeMode.system,
@@ -362,8 +357,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ListTile(
                             leading: const Icon(Icons.notifications_outlined),
                             title: const Text('Notification history'),
-                            trailing:
-                                const Icon(Icons.chevron_right_rounded),
+                            trailing: const Icon(Icons.chevron_right_rounded),
                             onTap: () => context.push('/notifications'),
                           ),
                           const Divider(height: 1),
@@ -409,19 +403,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ListTile(
                             leading: const Icon(Icons.help_outline_rounded),
                             title: const Text('Help'),
-                            onTap: () => _showInformation(
-                              'Help',
-                              const [
-                                'Use Home to record today’s breakfast, '
-                                    'Calendar to review daily statuses, and '
-                                    'History for older completion records.',
-                                'Journal entries can include a breakfast '
-                                    'name, notes, date, and an optional photo.',
-                                'If a sync fails, check your connection and '
-                                    'try again. Reminder delivery also depends '
-                                    'on your device notification settings.',
-                              ],
-                            ),
+                            onTap: () => _showInformation('Help', const [
+                              'Use Home to record today’s breakfast, '
+                                  'Calendar to review daily statuses, and '
+                                  'History for older completion records.',
+                              'Journal entries can include a breakfast '
+                                  'name, notes, date, and an optional photo.',
+                              'If a sync fails, check your connection and '
+                                  'try again. Reminder delivery also depends '
+                                  'on your device notification settings.',
+                            ]),
                           ),
                         ],
                       ),

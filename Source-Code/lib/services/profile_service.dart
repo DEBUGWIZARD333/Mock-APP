@@ -14,17 +14,16 @@ class ProfileService {
     FirebaseAuth? firebaseAuth,
     FirebaseFirestore? firestore,
     FirebaseStorage? storage,
-  })  : _firebaseAuth = firebaseAuth,
-        _firestore = firestore,
-        _storage = storage;
+  }) : _firebaseAuth = firebaseAuth,
+       _firestore = firestore,
+       _storage = storage;
 
   final FirebaseAuth? _firebaseAuth;
   final FirebaseFirestore? _firestore;
   final FirebaseStorage? _storage;
 
   FirebaseAuth get _auth => _firebaseAuth ?? FirebaseAuth.instance;
-  FirebaseFirestore get _database =>
-      _firestore ?? FirebaseFirestore.instance;
+  FirebaseFirestore get _database => _firestore ?? FirebaseFirestore.instance;
   FirebaseStorage get _bucket => _storage ?? FirebaseStorage.instance;
 
   Future<UserProfile> loadProfile() async {
@@ -44,8 +43,9 @@ class ProfileService {
         name: name == null || name.isEmpty ? '' : name,
         email: user.email ?? '',
         joinedAt: joinedAt,
-        photoPath:
-            data['photoPath'] is String ? data['photoPath'] as String : null,
+        photoPath: data['photoPath'] is String
+            ? data['photoPath'] as String
+            : null,
       );
     } on FirebaseException catch (error) {
       throw ProfileServiceException(_messageFor(error.code));
@@ -62,10 +62,9 @@ class ProfileService {
 
     final user = _requireCurrentUser();
     try {
-      await _database.collection('users').doc(user.uid).set(
-        {'name': name},
-        SetOptions(merge: true),
-      );
+      await _database.collection('users').doc(user.uid).set({
+        'name': name,
+      }, SetOptions(merge: true));
       await user.updateDisplayName(name);
     } on FirebaseException catch (error) {
       throw ProfileServiceException(_messageFor(error.code));
@@ -83,9 +82,7 @@ class ProfileService {
       );
     }
     if (fileLength == 0 || fileLength > 5 * 1024 * 1024) {
-      throw const ProfileServiceException(
-        'Choose a photo smaller than 5 MB.',
-      );
+      throw const ProfileServiceException('Choose a photo smaller than 5 MB.');
     }
     final extension = _fileExtension(photo.name);
     final path =
@@ -94,8 +91,7 @@ class ProfileService {
     var profileSaved = false;
 
     try {
-      final previous =
-          await _database.collection('users').doc(user.uid).get();
+      final previous = await _database.collection('users').doc(user.uid).get();
       final oldPath = previous.data()?['photoPath'];
       if (oldPath is String &&
           oldPath.isNotEmpty &&
@@ -108,10 +104,9 @@ class ProfileService {
         File(photo.path),
         SettableMetadata(contentType: _contentType(extension)),
       );
-      await _database.collection('users').doc(user.uid).set(
-        {'photoPath': path},
-        SetOptions(merge: true),
-      );
+      await _database.collection('users').doc(user.uid).set({
+        'photoPath': path,
+      }, SetOptions(merge: true));
       profileSaved = true;
       if (oldPath is String && oldPath.isNotEmpty && oldPath != path) {
         await _bucket.ref(oldPath).delete();
@@ -197,10 +192,7 @@ class ProfileService {
   }
 
   Future<void> _deleteCollection(String uid, String name) async {
-    final collection = _database
-        .collection('users')
-        .doc(uid)
-        .collection(name);
+    final collection = _database.collection('users').doc(uid).collection(name);
 
     while (true) {
       final snapshot = await collection.limit(400).get();
@@ -221,9 +213,7 @@ class ProfileService {
   Future<void> _deleteStorageTree(Reference directory) async {
     final result = await directory.listAll();
     await Future.wait(result.items.map((item) => item.delete()));
-    await Future.wait(
-      result.prefixes.map(_deleteStorageTree),
-    );
+    await Future.wait(result.prefixes.map(_deleteStorageTree));
   }
 
   User _requireCurrentUser() {
@@ -247,22 +237,22 @@ class ProfileService {
   }
 
   String _contentType(String extension) => switch (extension) {
-        'png' => 'image/png',
-        'webp' => 'image/webp',
-        _ => 'image/jpeg',
-      };
+    'png' => 'image/png',
+    'webp' => 'image/webp',
+    _ => 'image/jpeg',
+  };
 
   String _messageFor(String code) => switch (code) {
-        'permission-denied' =>
-          'Firebase rules prevented this profile or account operation.',
-        'requires-recent-login' =>
-          'For security, sign in again before deleting your account.',
-        'wrong-password' || 'invalid-credential' =>
-          'The password could not be verified.',
-        'network-request-failed' || 'unavailable' =>
-          'This operation needs a network connection. Try again when online.',
-        _ => 'We could not complete this account operation. Please try again.',
-      };
+    'permission-denied' =>
+      'Firebase rules prevented this profile or account operation.',
+    'requires-recent-login' =>
+      'For security, sign in again before deleting your account.',
+    'wrong-password' ||
+    'invalid-credential' => 'The password could not be verified.',
+    'network-request-failed' || 'unavailable' =>
+      'This operation needs a network connection. Try again when online.',
+    _ => 'We could not complete this account operation. Please try again.',
+  };
 }
 
 class ProfileServiceException implements Exception {

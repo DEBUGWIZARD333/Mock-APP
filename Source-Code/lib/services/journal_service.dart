@@ -15,17 +15,16 @@ class JournalService {
     FirebaseAuth? firebaseAuth,
     FirebaseFirestore? firestore,
     FirebaseStorage? storage,
-  })  : _firebaseAuth = firebaseAuth,
-        _firestore = firestore,
-        _storage = storage;
+  }) : _firebaseAuth = firebaseAuth,
+       _firestore = firestore,
+       _storage = storage;
 
   final FirebaseAuth? _firebaseAuth;
   final FirebaseFirestore? _firestore;
   final FirebaseStorage? _storage;
 
   FirebaseAuth get _auth => _firebaseAuth ?? FirebaseAuth.instance;
-  FirebaseFirestore get _database =>
-      _firestore ?? FirebaseFirestore.instance;
+  FirebaseFirestore get _database => _firestore ?? FirebaseFirestore.instance;
   FirebaseStorage get _bucket => _storage ?? FirebaseStorage.instance;
 
   Future<List<JournalEntry>> getEntries({DateTime? date}) async {
@@ -170,8 +169,7 @@ class JournalService {
       );
     }
     final imagePath = entry.imagePath;
-    if (imagePath != null &&
-        !_isOwnedJournalImagePath(imagePath, user.uid)) {
+    if (imagePath != null && !_isOwnedJournalImagePath(imagePath, user.uid)) {
       throw const JournalServiceException(
         'This journal entry references a photo outside your account.',
       );
@@ -274,18 +272,17 @@ class JournalService {
   }
 
   String _contentType(String extension) => switch (extension) {
-        'png' => 'image/png',
-        'webp' => 'image/webp',
-        _ => 'image/jpeg',
-      };
+    'png' => 'image/png',
+    'webp' => 'image/webp',
+    _ => 'image/jpeg',
+  };
 
   String _messageFor(String code) => switch (code) {
-        'permission-denied' =>
-          'Firebase rules prevented this journal operation.',
-        'unavailable' || 'network-request-failed' =>
-          'Your journal needs a network connection. Try again when online.',
-        _ => 'We could not update your journal. Please try again.',
-      };
+    'permission-denied' => 'Firebase rules prevented this journal operation.',
+    'unavailable' || 'network-request-failed' =>
+      'Your journal needs a network connection. Try again when online.',
+    _ => 'We could not update your journal. Please try again.',
+  };
 }
 
 class JournalServiceException implements Exception {

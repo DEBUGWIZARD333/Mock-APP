@@ -61,7 +61,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
-          child: provider.isLoadingCompletionHistory &&
+          child:
+              provider.isLoadingCompletionHistory &&
                   !provider.hasLoadedCompletionHistory
               ? const Center(child: CircularProgressIndicator())
               : ListView(
@@ -110,13 +111,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
                               children: [
                                 Text(
                                   'Longest streak',
-                                  style:
-                                      Theme.of(context).textTheme.bodyMedium,
+                                  style: Theme.of(context).textTheme.bodyMedium,
                                 ),
                                 Text(
                                   '${provider.longestStreak} days',
-                                  style:
-                                      Theme.of(context).textTheme.titleLarge,
+                                  style: Theme.of(context).textTheme.titleLarge,
                                 ),
                                 Text(
                                   '${provider.totalCompletedDays} total '
@@ -157,9 +156,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
               Text(title, style: Theme.of(context).textTheme.titleMedium),
               Text(
                 '$rate%',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: DesignColors.green,
-                    ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: DesignColors.green),
               ),
             ],
           ),
@@ -216,8 +214,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
     DateTime today,
   ) {
     final localToday = CalendarDate.fromDateTime(today);
-    final thisWeek =
-        localToday.subtract(Duration(days: localToday.weekday - 1));
+    final thisWeek = localToday.subtract(
+      Duration(days: localToday.weekday - 1),
+    );
     final firstWeek = thisWeek.subtract(const Duration(days: 35));
     final groups = List.generate(6, (index) {
       final start = firstWeek.add(Duration(days: index * 7));
@@ -311,12 +310,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final localToday = CalendarDate.fromDateTime(today);
     final firstMonth = DateTime.utc(localToday.year, localToday.month - 5);
     final spots = List.generate(6, (index) {
-      final month = DateTime.utc(
-        firstMonth.year,
-        firstMonth.month + index,
-      );
-      final dayCount =
-          DateTime(month.year, month.month + 1, 0).day;
+      final month = DateTime.utc(firstMonth.year, firstMonth.month + index);
+      final dayCount = DateTime(month.year, month.month + 1, 0).day;
       final summary = PeriodSummary.calculate(
         completionDates: dates,
         startDate: month,

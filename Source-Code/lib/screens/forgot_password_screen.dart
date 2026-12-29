@@ -51,9 +51,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     });
 
     try {
-      await _authService.sendPasswordResetEmail(
-        email: _emailController.text,
-      );
+      await _authService.sendPasswordResetEmail(email: _emailController.text);
       _showSuccess();
     } on FirebaseNotConfiguredException {
       _showError(
@@ -80,8 +78,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     setState(() {
       _hasError = false;
-      _message =
-          'If an account exists for this email, a password reset link has been sent.';
+      _message = 'If an account exists for this email, a password reset link has been sent.';
     });
   }
 
@@ -181,9 +178,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     onPressed: _isSubmitting
                         ? null
                         : () => context.go(
-                              '/login',
-                              extra: widget.onboardingPreferences,
-                            ),
+                            '/login',
+                            extra: widget.onboardingPreferences,
+                          ),
                     child: const Text('Back to login'),
                   ),
                 ],

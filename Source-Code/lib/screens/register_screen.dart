@@ -117,8 +117,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         'An account already exists for this email. Try logging in instead.',
       'invalid-email' => 'Enter a valid email address.',
       'weak-password' => 'Choose a stronger password and try again.',
-      'operation-not-allowed' =>
-        'Email and password registration is disabled for this Firebase project.',
+      'operation-not-allowed' => 'Email and password registration is disabled for this Firebase project.',
       'network-request-failed' =>
         'Could not reach Firebase. Check your connection and try again.',
       'too-many-requests' =>
@@ -135,8 +134,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       'unavailable' =>
         'Your account was created, but your profile could not be saved because '
             'the service is unavailable. You are signed in; try again later.',
-      _ => 'Your account was created, but we could not save your profile. '
-          'You are signed in; continue to the app and contact support.',
+      _ =>
+        'Your account was created, but we could not save your profile. '
+            'You are signed in; continue to the app and contact support.',
     };
   }
 
@@ -253,8 +253,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             : 'Show confirm password',
                         onPressed: () {
                           setState(() {
-                            _confirmPasswordVisible =
-                                !_confirmPasswordVisible;
+                            _confirmPasswordVisible = !_confirmPasswordVisible;
                           });
                         },
                         icon: Icon(
@@ -276,10 +275,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   if (_message case final message?) ...[
                     const SizedBox(height: AppSpacing.lg),
-                    StatusMessage(
-                      message: message,
-                      isError: _hasError,
-                    ),
+                    StatusMessage(message: message, isError: _hasError),
                   ],
                   const SizedBox(height: AppSpacing.xl),
                   FilledButton(
@@ -307,9 +303,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     onPressed: _isSubmitting
                         ? null
                         : () => context.go(
-                              '/login',
-                              extra: widget.onboardingPreferences,
-                            ),
+                            '/login',
+                            extra: widget.onboardingPreferences,
+                          ),
                     child: const Text('I already have an account'),
                   ),
                 ],
