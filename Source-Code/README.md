@@ -65,10 +65,30 @@ login merges onboarding preferences into an existing profile. Configure Firestor
 to allow each authenticated user to read and write only their own profile document;
 profile-read and profile-write errors are surfaced in the app.
 
-The dashboard loads the greeting name from the signed-in user's Firestore profile and
-derives current streak, longest streak, and the Monday-to-Sunday completion overview
-from breakfast completion dates. Completion history is in memory and resets when the
-app restarts; persistent Firebase-backed habit storage can be added once configured.
+The dashboard loads the greeting name from the signed-in user's Firestore profile.
+Breakfast entries are stored at
+`users/{uid}/breakfastEntries/{YYYY-MM-DD}` with `userId`, `date`, and a server-generated
+`completedAt` timestamp. A Firestore transaction and deterministic daily document ID
+prevent duplicate entries, and Home reloads and displays today's saved entry. Add a
+nested rule like this so owners can read/create entries but cannot overwrite or remove
+a daily completion:
+
+```text
+match /users/{uid}/breakfastEntries/{entryDate} {
+  allow read: if request.auth != null && request.auth.uid == uid;
+  allow create: if request.auth != null
+    && request.auth.uid == uid
+    && request.resource.data.keys().hasOnly(['userId', 'date', 'completedAt'])
+    && request.resource.data.userId == uid
+    && request.resource.data.date == entryDate
+    && request.resource.data.completedAt == request.time;
+  allow update, delete: if false;
+}
+```
+
+Current streak and weekly/longest-streak rollups use completion dates loaded during the
+app session; only today's entry is reloaded from Firestore. Full historical rollup
+hydration is not implemented yet.
 
 ## Checks
 

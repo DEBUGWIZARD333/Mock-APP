@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../models/breakfast_entry.dart';
 import '../models/habit.dart';
 import '../providers/habit_provider.dart';
 import '../services/auth_service.dart';
@@ -27,11 +28,17 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _nameFuture = _authService.loadCurrentUserName();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<HabitProvider>().loadTodayEntry();
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final habit = context.watch<HabitProvider>().breakfastHabit;
+    final habitProvider = context.watch<HabitProvider>();
+    final habit = habitProvider.breakfastHabit;
     final now = DateTime.now();
 
     return Scaffold(
@@ -56,6 +63,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (habitProvider.errorMessage case final message?) ...[
+                      StatusMessage(message: message, isError: true),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
                     if (snapshot.hasError) ...[
                       StatusMessage(
                         message:
@@ -76,10 +87,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     _buildTodayCard(
                       context,
                       habit,
+                      isLoading: habitProvider.isLoadingTodayEntry,
+                      isSubmitting: habitProvider.isSubmitting,
                       onComplete: context
                           .read<HabitProvider>()
                           .markBreakfastComplete,
                     ),
+                    if (habitProvider.todayEntry case final entry?) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      _buildTodayEntryCard(context, entry),
+                    ],
                     const SizedBox(height: AppSpacing.lg),
                     _buildWeeklyCard(context, habit, now),
                     const SizedBox(height: AppSpacing.lg),
@@ -222,9 +239,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildTodayCard(
     BuildContext context,
     Habit habit, {
+    required bool isLoading,
+    required bool isSubmitting,
     required VoidCallback onComplete,
   }) {
     final theme = Theme.of(context);
+    final isBusy = isLoading || isSubmitting;
+    final isComplete = habit.completedToday;
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -236,7 +257,7 @@ class _HomeScreenState extends State<HomeScreen> {
               CircleAvatar(
                 backgroundColor: DesignColors.softGreen,
                 child: Icon(
-                  habit.completedToday
+                  isComplete
                       ? Icons.check_rounded
                       : Icons.restaurant_outlined,
                   color: DesignColors.green,
@@ -250,7 +271,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text("TODAY'S BREAKFAST", style: theme.textTheme.labelLarge),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      habit.completedToday
+                      isComplete
                           ? 'Completed - nice work!'
                           : 'Ready when you are',
                       style: theme.textTheme.bodyMedium?.copyWith(
@@ -264,16 +285,66 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
           FilledButton.icon(
-            onPressed: habit.completedToday ? null : onComplete,
-            icon: Icon(
-              habit.completedToday
-                  ? Icons.check_rounded
-                  : Icons.restaurant_outlined,
-            ),
+            onPressed: isBusy || isComplete ? null : onComplete,
+            icon: isBusy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: DesignColors.deepGreen,
+                    ),
+                  )
+                : Icon(
+                    isComplete
+                        ? Icons.check_rounded
+                        : Icons.restaurant_outlined,
+                  ),
             label: Text(
-              habit.completedToday
-                  ? 'Breakfast completed'
-                  : 'Mark breakfast complete',
+              isLoading
+                  ? "Checking today's entry..."
+                  : isSubmitting
+                      ? 'Saving breakfast...'
+                      : isComplete
+                          ? 'Breakfast completed'
+                          : 'Mark breakfast complete',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTodayEntryCard(
+    BuildContext context,
+    BreakfastEntry entry,
+  ) {
+    final theme = Theme.of(context);
+    final time = TimeOfDay.fromDateTime(entry.completedAt.toLocal())
+        .format(context);
+
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Row(
+        children: [
+          const CircleAvatar(
+            backgroundColor: DesignColors.softGreen,
+            child: Icon(Icons.check_rounded, color: DesignColors.green),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("TODAY'S ENTRY", style: theme.textTheme.labelLarge),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Logged ${_formatDate(entry.date)} at $time',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: DesignColors.mutedInk,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

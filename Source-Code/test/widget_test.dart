@@ -1,9 +1,14 @@
 import 'package:breakfast_habit_streak/app.dart';
+import 'package:breakfast_habit_streak/models/breakfast_entry.dart';
 import 'package:breakfast_habit_streak/models/onboarding_preferences.dart';
+import 'package:breakfast_habit_streak/providers/habit_provider.dart';
+import 'package:breakfast_habit_streak/screens/home_screen.dart';
 import 'package:breakfast_habit_streak/screens/register_screen.dart';
 import 'package:breakfast_habit_streak/services/auth_service.dart';
+import 'package:breakfast_habit_streak/services/breakfast_tracking_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 void main() {
   test('serializes optional onboarding preferences for Firestore', () {
@@ -26,7 +31,12 @@ void main() {
 
   testWidgets('signs in, navigates between tabs, and signs out', (tester) async {
     final authService = _FakeAuthService();
-    await _showUnauthenticatedStartup(tester, authService);
+    final trackingService = _FakeBreakfastTrackingService();
+    await _showUnauthenticatedStartup(
+      tester,
+      authService,
+      trackingService: trackingService,
+    );
     expect(find.text('Your morning, your way'), findsOneWidget);
 
     await _enterOnboardingName(tester, 'Sam Lee');
@@ -70,12 +80,15 @@ void main() {
     expect(find.text('0%'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     await tester.tap(find.text('Mark breakfast complete'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('1 day in a row'), findsOneWidget);
     expect(find.text('1 day'), findsOneWidget);
     expect(find.text('Completed - nice work!'), findsOneWidget);
     expect(find.text('1 of 7'), findsOneWidget);
     expect(find.text('14%'), findsOneWidget);
+    expect(find.text("TODAY'S ENTRY"), findsOneWidget);
+    expect(find.textContaining('Logged '), findsOneWidget);
+    expect(trackingService.createCount, 1);
 
     await tester.tap(find.text('Calendar'));
     await tester.pumpAndSettle();
@@ -215,12 +228,41 @@ void main() {
     expect(find.text('STEP 1 OF 3'), findsOneWidget);
   });
 
+  testWidgets('loads and displays the saved entry for today', (tester) async {
+    final now = DateTime.now();
+    final trackingService = _FakeBreakfastTrackingService(
+      todayEntry: BreakfastEntry(
+        userId: 'test-user',
+        date: DateTime(now.year, now.month, now.day),
+        completedAt: now,
+      ),
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => HabitProvider(trackingService: trackingService),
+        child: MaterialApp(
+          home: HomeScreen(authService: _FakeAuthService(signedIn: true)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Breakfast completed'), findsOneWidget);
+    expect(find.text("TODAY'S ENTRY"), findsOneWidget);
+    expect(find.textContaining('Logged '), findsOneWidget);
+    expect(find.text('1 day in a row'), findsOneWidget);
+  });
+
   testWidgets(
     'routes an authenticated user from splash to Home',
     (tester) async {
       final authService = _FakeAuthService(signedIn: true);
       await tester.pumpWidget(
-        BreakfastHabitStreakApp(authService: authService),
+        BreakfastHabitStreakApp(
+          authService: authService,
+          breakfastTrackingService: _FakeBreakfastTrackingService(),
+        ),
       );
       await tester.pump(const Duration(milliseconds: 2300));
       await tester.pumpAndSettle();
@@ -286,9 +328,16 @@ Future<void> _enterOnboardingName(
 
 Future<void> _showUnauthenticatedStartup(
   WidgetTester tester,
-  _FakeAuthService authService,
-) async {
-  await tester.pumpWidget(BreakfastHabitStreakApp(authService: authService));
+  _FakeAuthService authService, {
+  BreakfastTrackingService? trackingService,
+}) async {
+  await tester.pumpWidget(
+    BreakfastHabitStreakApp(
+      authService: authService,
+      breakfastTrackingService:
+          trackingService ?? _FakeBreakfastTrackingService(),
+    ),
+  );
   await tester.pump(const Duration(milliseconds: 2300));
   await tester.pumpAndSettle();
 }
@@ -337,5 +386,33 @@ class _FakeAuthService extends AuthService {
   @override
   Future<void> signOut() async {
     signedIn = false;
+  }
+}
+
+class _FakeBreakfastTrackingService extends BreakfastTrackingService {
+  _FakeBreakfastTrackingService({this.todayEntry});
+
+  BreakfastEntry? todayEntry;
+  int createCount = 0;
+
+  @override
+  Future<BreakfastEntry?> getTodayEntry() async => todayEntry;
+
+  @override
+  Future<BreakfastTrackingResult> markCompletedToday() async {
+    final existing = todayEntry;
+    if (existing != null) {
+      return BreakfastTrackingResult(entry: existing, created: false);
+    }
+
+    final now = DateTime.now();
+    final entry = BreakfastEntry(
+      userId: 'test-user',
+      date: DateTime(now.year, now.month, now.day),
+      completedAt: now,
+    );
+    todayEntry = entry;
+    createCount++;
+    return BreakfastTrackingResult(entry: entry, created: true);
   }
 }

@@ -4,15 +4,18 @@ import 'package:provider/provider.dart';
 import 'providers/habit_provider.dart';
 import 'routes/app_router.dart';
 import 'services/auth_service.dart';
+import 'services/breakfast_tracking_service.dart';
 import 'utilities/app_theme.dart';
 
 class BreakfastHabitStreakApp extends StatefulWidget {
   const BreakfastHabitStreakApp({
     this.authService,
+    this.breakfastTrackingService,
     super.key,
   });
 
   final AuthService? authService;
+  final BreakfastTrackingService? breakfastTrackingService;
 
   @override
   State<BreakfastHabitStreakApp> createState() =>
@@ -33,7 +36,9 @@ class _BreakfastHabitStreakAppState extends State<BreakfastHabitStreakApp> {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => HabitProvider(),
+      create: (_) => HabitProvider(
+        trackingService: widget.breakfastTrackingService,
+      ),
       child: MaterialApp.router(
         title: 'Breakfast Habit Streak',
         theme: AppTheme.light,

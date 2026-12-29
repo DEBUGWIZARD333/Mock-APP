@@ -1,9 +1,24 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/breakfast_entry.dart';
 import '../models/habit.dart';
+import '../services/breakfast_tracking_service.dart';
 
 class HabitProvider extends ChangeNotifier {
+  HabitProvider({BreakfastTrackingService? trackingService})
+      : _trackingService = trackingService ?? BreakfastTrackingService();
+
+  final BreakfastTrackingService _trackingService;
   final Set<DateTime> _completionDates = {};
+  BreakfastEntry? _todayEntry;
+  bool _isLoadingTodayEntry = false;
+  bool _isSubmitting = false;
+  String? _errorMessage;
+
+  BreakfastEntry? get todayEntry => _todayEntry;
+  bool get isLoadingTodayEntry => _isLoadingTodayEntry;
+  bool get isSubmitting => _isSubmitting;
+  String? get errorMessage => _errorMessage;
 
   Habit get breakfastHabit {
     final today = _dateOnly(DateTime.now());
@@ -25,13 +40,50 @@ class HabitProvider extends ChangeNotifier {
     );
   }
 
-  void markBreakfastComplete() {
-    final today = _dateOnly(DateTime.now());
-    if (!_completionDates.add(today)) {
+  Future<void> loadTodayEntry() async {
+    if (_isLoadingTodayEntry || _isSubmitting) {
       return;
     }
 
+    _isLoadingTodayEntry = true;
+    _errorMessage = null;
+    _todayEntry = null;
+    _completionDates.clear();
     notifyListeners();
+
+    try {
+      _todayEntry = await _trackingService.getTodayEntry();
+      final entry = _todayEntry;
+      if (entry != null) {
+        _completionDates.add(_dateOnly(entry.date));
+      }
+    } on BreakfastTrackingException catch (error) {
+      _errorMessage = error.message;
+    } finally {
+      _isLoadingTodayEntry = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> markBreakfastComplete() async {
+    if (_isLoadingTodayEntry || _isSubmitting || _todayEntry != null) {
+      return;
+    }
+
+    _isSubmitting = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final result = await _trackingService.markCompletedToday();
+      _todayEntry = result.entry;
+      _completionDates.add(_dateOnly(result.entry.date));
+    } on BreakfastTrackingException catch (error) {
+      _errorMessage = error.message;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
   }
 
   int _currentStreak(DateTime today) {
